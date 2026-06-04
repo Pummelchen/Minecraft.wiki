@@ -29,6 +29,8 @@ startup through final success/failure.
 - Download the about-1 GB client ZIP on first install.
 - Install or reuse Java 25.
 - Sync mods, resource packs, and shader packs.
+- Repair known resource-pack metadata schema drift before package rebuilds on
+  the VPS.
 - Install the NeoForge client profile.
 - Add `Pummelchen Server` to `servers.dat`.
 - Install the background LaunchAgent updater.
@@ -128,3 +130,16 @@ Upload diagnostics:
 ```bash
 ~/Library/Application\ Support/Pummelchen/bin/pummelchen-client-doctor.sh --upload
 ```
+
+Run the real local client launch smoke after any client-package change:
+
+```bash
+cd /path/to/MinecraftServer
+python3 scripts/check_client_mod_dependencies.py "$HOME/Library/Application Support/minecraft/mods" --minecraft-version 26.1.2 --neoforge-version 26.1.2.71
+python3 scripts/sanitize_resource_pack_metadata.py "$HOME/Library/Application Support/minecraft" --write
+python3 scripts/macos_client_launch_smoke.py --timeout 600
+```
+
+The smoke test opens the local NeoForge client with launcher-derived arguments,
+watches `latest.log` and new crash reports, and exits once the client reaches a
+startup marker such as `Sound engine started`.

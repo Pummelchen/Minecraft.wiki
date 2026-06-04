@@ -35,9 +35,10 @@ bash scripts/deploy_project.sh --host root@91.99.176.243 --create-release
 ```
 
 The deploy script validates locally, syncs project-owned files, installs
-systemd/Nginx/Prometheus/Grafana config, runs the VPS validation gate,
-regenerates the public site, smoke-tests HTTP and metrics, and checks SQLite
-integrity.
+systemd/Nginx/Prometheus/Grafana config, runs the VPS validation gate, repairs
+client package resource-pack metadata, rebuilds the client package when that
+repair changes files, validates required client mod dependencies, regenerates
+the public site, smoke-tests HTTP and metrics, and checks SQLite integrity.
 
 ## Release Discipline
 
@@ -47,6 +48,23 @@ Current release artifacts are generated from `/var/minecraft_26.1.2/client-packa
 - `minecraft_26.1.2_client_macos_apple_silicon.zip.sha256`
 - `pummelchen-server-26.1.2.mrpack`
 - `Pummelchen-Client-Installer.dmg`
+
+Before creating a release, the package must pass:
+
+```bash
+cd /var/minecraft_mods
+python3 scripts/sanitize_resource_pack_metadata.py /var/minecraft_26.1.2/client-package --write
+python3 scripts/daily_update.py --db data/minecraft_mods.sqlite --server-dir /var/minecraft_26.1.2 rebuild-client
+python3 scripts/check_client_mod_dependencies.py /var/minecraft_26.1.2/client-package --minecraft-version 26.1.2 --neoforge-version 26.1.2.71
+```
+
+After syncing a Mac test client to the release, run:
+
+```bash
+python3 scripts/macos_client_launch_smoke.py --timeout 600
+```
+
+Do not mark a release as tested for clients if the real macOS smoke fails.
 
 Immutable releases are managed by:
 

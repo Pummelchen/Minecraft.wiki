@@ -36,6 +36,35 @@ curl -fsS http://127.0.0.1:7788/downloads/client-sync-manifest.tsv | head
 find /var/minecraft_mods/site/public/downloads/client-files -type l | head
 ```
 
+## Client Launch Shows Error Loading Mods
+
+On the Mac, first sync and validate dependencies:
+
+```bash
+~/Library/Application\ Support/Pummelchen/bin/pummelchen-auto-update.sh
+cd /path/to/MinecraftServer
+python3 scripts/check_client_mod_dependencies.py "$HOME/Library/Application Support/minecraft/mods" --minecraft-version 26.1.2 --neoforge-version 26.1.2.71
+python3 scripts/sanitize_resource_pack_metadata.py "$HOME/Library/Application Support/minecraft" --write
+python3 scripts/macos_client_launch_smoke.py --timeout 600
+```
+
+Typical hard failures:
+
+- Missing required mod: add the dependency to the server client package, rebuild,
+  release, then sync the client.
+- Wrong Minecraft range: replace the mod with a 26.1.2-compatible file or mark
+  it failed/skipped.
+- Pack metadata crash: run `sanitize_resource_pack_metadata.py` on
+  `/var/minecraft_26.1.2/client-package`, rebuild the client ZIP/MRPack, create
+  a release, then rerun the Mac smoke test.
+
+Known 2026-06-04 repairs:
+
+- Yumemigusa needed `OELib-neoforge-26.1-0.2.3-dev2.jar`.
+- HealingBed needed the 26.1.2 NeoForge file.
+- Structory Towers needed high-format overlay `formats` keys removed from
+  `pack.mcmeta`.
+
 ## Client Logs Not Uploading
 
 On the VPS:
@@ -77,3 +106,11 @@ comm -23 \
 ```
 
 If output appears, rebuild the client package and regenerate the site.
+
+Also validate client-side required dependencies and pack metadata:
+
+```bash
+cd /var/minecraft_mods
+python3 scripts/check_client_mod_dependencies.py /var/minecraft_26.1.2/client-package --minecraft-version 26.1.2 --neoforge-version 26.1.2.71
+python3 scripts/sanitize_resource_pack_metadata.py /var/minecraft_26.1.2/client-package
+```

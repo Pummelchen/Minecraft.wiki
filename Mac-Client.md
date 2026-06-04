@@ -10,13 +10,20 @@ Users download the DMG from:
 http://91.99.176.243:7788/downloads/Pummelchen-Client-Installer.dmg
 ```
 
-The DMG app downloads the current verified client ZIP from the VPS, verifies
-SHA256, runs `client-package/Install Mods.command`, and opens Minecraft when the
-client is ready.
+The DMG is intentionally small. It contains a native progress-window installer
+that resolves the active release, shows the current release ID, shows how many
+mods/resource packs/shader packs are planned, downloads the current verified
+client ZIP from the VPS on first install, verifies SHA256, runs
+`client-package/Install Mods.command`, and opens Minecraft when the client is
+ready.
 
 ## Installer Responsibilities
 
 - Verify Apple Silicon architecture.
+- Show visible progress and the log path.
+- Resolve `/downloads/current-release.json`.
+- Show planned mod/resource/shader counts.
+- Download the about-1 GB client ZIP on first install.
 - Install or reuse Java 25.
 - Sync mods, resource packs, and shader packs.
 - Install the NeoForge client profile.
@@ -34,15 +41,23 @@ Installed path:
 ~/Library/Application Support/Pummelchen/bin/pummelchen-auto-update.sh
 ```
 
-The updater reads:
+The updater first reads:
 
 ```text
-http://91.99.176.243:7788/downloads/client-sync-manifest.tsv
+http://91.99.176.243:7788/downloads/current-release.json
 ```
 
-It downloads only changed files, verifies SHA256, removes stale managed files,
-and moves unmanaged local mod JARs aside. It should fail closed: if sync fails,
-the manual launch helper should not open Minecraft.
+Then it syncs from the release-pinned manifest:
+
+```text
+http://91.99.176.243:7788/downloads/releases/<release-id>/client-sync-manifest.tsv
+```
+
+The legacy `/downloads/client-sync-manifest.tsv` path remains only as a
+compatibility fallback. The updater downloads only changed files, verifies
+SHA256, removes stale managed files, and moves unmanaged local mod JARs aside.
+It should fail closed: if sync fails, the manual launch helper should not open
+Minecraft.
 
 ## Client Doctor
 

@@ -1,0 +1,75 @@
+# Mod Database
+
+SQLite is the source of truth for current mod status.
+
+Production DB:
+
+```text
+/var/minecraft_mods/data/minecraft_mods.sqlite
+```
+
+## Important Tables
+
+- `mods`: canonical mod rows and compatibility status.
+- `source_urls`: CurseForge, Modrinth, NeoForge, or other source URLs.
+- `mod_files`: selected files and whether they are installed server-side or
+  included client-side.
+- `test_runs`: boot test history.
+- `server_instances`: versioned server folders.
+- `mod_server_files`: selected files per server instance.
+- `mod_metadata`: group tags, side, summaries, risk flags, dependency notes.
+- `update_runs`: daily/manual update runs.
+- `update_events`: accepted or failed update events.
+- `backup_snapshots`: pre-update DB and manifest snapshots.
+- `client_log_uploads`: Client Doctor upload index.
+- `performance_runs`: baseline and comparison profile runs.
+- `mod_performance_profiles`: remove-one performance deltas.
+
+## Useful Queries
+
+Summary:
+
+```bash
+python3 scripts/moddb.py --db data/minecraft_mods.sqlite summary
+```
+
+Failed canonical mods:
+
+```bash
+python3 scripts/moddb.py --db data/minecraft_mods.sqlite sql \
+  "SELECT name, server_status, primary_url FROM mods WHERE duplicate_of_id IS NULL AND active_status='failed' ORDER BY lower(name)"
+```
+
+Visible update history:
+
+```bash
+sqlite3 data/minecraft_mods.sqlite \
+  "SELECT tested_at, event_type, status, new_file_name FROM update_events WHERE visible_on_site=1 ORDER BY tested_at DESC LIMIT 20;"
+```
+
+Client log upload index:
+
+```bash
+sqlite3 data/minecraft_mods.sqlite \
+  "SELECT uploaded_at, client_id, crash_headline, stored_path FROM client_log_uploads ORDER BY uploaded_at DESC LIMIT 20;"
+```
+
+## Importing URL Batches
+
+```bash
+python3 scripts/import_url_batch.py /path/to/urls.txt \
+  --db data/minecraft_mods.sqlite \
+  --batch-name 20260604-new-batch
+```
+
+Process a batch:
+
+```bash
+python3 scripts/process_url_batch.py \
+  --db data/minecraft_mods.sqlite \
+  --batch-name 20260604-new-batch \
+  --limit 5
+```
+
+Manual batch processing now rebuilds the client package after successful
+non-metadata installs, so server and clients do not drift.

@@ -8,6 +8,7 @@
 - [[Server Automation|Server-Automation]]
 - [[Mac Client|Mac-Client]]
 - [[Monitoring]]
+- [[Gameplay Load Lab|Gameplay-Load-Lab]]
 - [[Client Logs|Client-Logs]]
 - [[Troubleshooting]]
 - [[Security and Secrets|Security-and-Secrets]]

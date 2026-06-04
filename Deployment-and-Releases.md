@@ -23,27 +23,21 @@ batch inputs, and lightweight CSV exports. It intentionally excludes:
 From a local checkout:
 
 ```bash
-rsync -av scripts/ root@91.99.176.243:/var/minecraft_mods/scripts/
-rsync -av nginx/ root@91.99.176.243:/var/minecraft_mods/nginx/
-rsync -av cron/ root@91.99.176.243:/var/minecraft_mods/cron/
-rsync -av systemd/ root@91.99.176.243:/var/minecraft_mods/systemd/
-rsync -av README.md PRODUCTION_AUDIT.md root@91.99.176.243:/var/minecraft_mods/
+bash scripts/validate_project.sh
+bash scripts/deploy_project.sh --host root@91.99.176.243
 ```
 
-Then install live config:
+To create a new immutable release from the current server/client files during
+deploy:
 
 ```bash
-install -m 0644 /var/minecraft_mods/systemd/pummelchen-client-log-receiver.service /etc/systemd/system/
-install -m 0644 /var/minecraft_mods/systemd/pummelchen-live-stats.service /etc/systemd/system/
-install -m 0644 /var/minecraft_mods/systemd/pummelchen-live-stats.timer /etc/systemd/system/
-install -m 0644 /var/minecraft_mods/nginx/pummelchen-server.conf /etc/nginx/sites-available/
-install -m 0644 /var/minecraft_mods/cron/pummelchen-daily-update /etc/cron.d/
-install -m 0644 /var/minecraft_mods/cron/pummelchen-status-site /etc/cron.d/
-systemctl daemon-reload
-systemctl restart pummelchen-client-log-receiver.service
-systemctl restart pummelchen-live-stats.service
-systemctl reload nginx
+bash scripts/deploy_project.sh --host root@91.99.176.243 --create-release
 ```
+
+The deploy script validates locally, syncs project-owned files, installs
+systemd/Nginx/Prometheus/Grafana config, runs the VPS validation gate,
+regenerates the public site, smoke-tests HTTP and metrics, and checks SQLite
+integrity.
 
 ## Release Discipline
 
@@ -54,12 +48,44 @@ Current release artifacts are generated from `/var/minecraft_26.1.2/client-packa
 - `pummelchen-server-26.1.2.mrpack`
 - `Pummelchen-Client-Installer.dmg`
 
-The next major improvement is immutable releases:
+Immutable releases are managed by:
 
-- Store release ID, checksums, DB snapshot, mod manifest, changelog, test status,
-  and client package hash.
-- Let clients pin to a release ID.
-- Add one-command rollback to the previous known-good release.
+```bash
+python3 /var/minecraft_mods/scripts/release_manager.py list
+python3 /var/minecraft_mods/scripts/release_manager.py validate <release-id>
+python3 /var/minecraft_mods/scripts/release_manager.py current-json
+```
 
-Until that exists, treat every package rebuild as a release and record the
-generated checksums in the README or an operator note.
+Each release stores:
+
+- release ID and status,
+- server files and datapacks,
+- client package manifest,
+- ZIP/MRPack/DMG artifacts when present,
+- checksums,
+- DB snapshot,
+- changelog and metadata,
+- public client sync manifest under `/downloads/releases/<release-id>/`.
+
+Clients resolve `/downloads/current-release.json` and then sync from the
+release-specific manifest. The old `/downloads/client-sync-manifest.tsv` path is
+only a compatibility fallback.
+
+## Rollback
+
+Rollback to the previous active release:
+
+```bash
+python3 /var/minecraft_mods/scripts/release_manager.py rollback
+systemctl restart pummelchen-minecraft.service
+```
+
+Rollback to a specific release and restore the DB snapshot:
+
+```bash
+python3 /var/minecraft_mods/scripts/release_manager.py rollback --release-id <release-id> --restore-db
+systemctl restart pummelchen-minecraft.service
+```
+
+DB restore is explicit so operational logs created after the release are not
+silently removed.

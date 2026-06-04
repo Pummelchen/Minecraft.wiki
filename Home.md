@@ -20,7 +20,9 @@ server folder.
 The project manages a large NeoForge Minecraft server pack with a SQLite-backed
 mod tracker, automated update checks, one-mod-at-a-time boot testing, a synced
 Mac client package, a simple public status/install page, live VPS stats, and a
-Client Doctor upload path for crash logs.
+Client Doctor upload path for crash logs. The current production path also has
+immutable releases with rollback, a managed Minecraft systemd service,
+Prometheus/Grafana observability, CI/deploy validation, and a gameplay load lab.
 
 The Google Sheet is legacy context only. Current mod state lives in SQLite.
 
@@ -33,6 +35,7 @@ The Google Sheet is legacy context only. Current mod state lives in SQLite.
 - [[Server Automation|Server-Automation]]
 - [[Mac Client|Mac-Client]]
 - [[Monitoring]]
+- [[Gameplay Load Lab|Gameplay-Load-Lab]]
 - [[Client Logs|Client-Logs]]
 - [[Troubleshooting]]
 - [[Security and Secrets|Security-and-Secrets]]
@@ -45,5 +48,6 @@ The Google Sheet is legacy context only. Current mod state lives in SQLite.
 - Only mark server mods OK after a boot test passes.
 - Every active server-side file must be present in the client package.
 - Rebuild the client package and status site after accepted mod changes.
+- Promote tested changes through immutable release IDs.
 - Treat successful boot as necessary but not sufficient for 100-client
   readiness.

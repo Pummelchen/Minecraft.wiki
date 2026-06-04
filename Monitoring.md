@@ -11,6 +11,8 @@ http://91.99.176.243:7788/
 It shows:
 
 - Server/VPS metadata.
+- Active release.
+- Minecraft player count and RSS.
 - Live CPU/load/RAM/disk mini charts.
 - Successful tested updates from a rolling 7-day window.
 - Grouped server-side active mods.
@@ -40,22 +42,41 @@ Expected local-only ports:
 - Prometheus: `127.0.0.1:9090`
 - Node exporter: `127.0.0.1:9100`
 - Blackbox exporter: `127.0.0.1:9115`
+- Pummelchen Minecraft exporter: `127.0.0.1:7792`
 
 Public HTTP remains nginx on port `7788`.
 
-## Missing High-Value Metrics
+## Minecraft Exporter
 
-The project has VPS-level stats, but production 100-client readiness needs
-Minecraft-level telemetry:
+Service:
 
-- TPS and MSPT.
-- Heap usage and GC pauses.
-- Player count.
-- Chunk generation rate.
-- World save duration.
-- Crash/restart counters.
-- Network throughput.
-- Per-release client crash rate.
+```bash
+systemctl status pummelchen-minecraft-metrics.service
+curl -fsS http://127.0.0.1:7792/metrics
+```
 
-Adding Grafana dashboards over these metrics would be one of the highest-value
-next improvements.
+Current exported signals include:
+
+- Minecraft status ping up/down.
+- Online/max player count.
+- Java process RSS and CPU.
+- JVM heap where `jcmd` can read it.
+- Region-file count/rate as a chunk-generation proxy.
+- TCP connection count.
+- Crash report counters.
+- SQLite update-event counters.
+- Active release label.
+
+TPS/MSPT are best-effort log parses unless a profiler or command writes
+parseable values to logs.
+
+## Grafana
+
+Grafana provisioning is tracked in:
+
+```text
+monitoring/grafana/
+```
+
+The intended dashboard is `Pummelchen Minecraft Overview`. The website is for
+players; Grafana is the operator cockpit.

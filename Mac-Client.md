@@ -15,14 +15,17 @@ that resolves the active release, shows the current release ID, shows how many
 mods/resource packs/shader packs are planned, downloads the current verified
 client ZIP from the VPS on first install, verifies SHA256, runs
 `client-package/Install Mods.command`, and opens Minecraft when the client is
-ready.
+ready. Version 1.2 also reports installer lifecycle events to the VPS from app
+startup through final success/failure.
 
 ## Installer Responsibilities
 
 - Verify Apple Silicon architecture.
 - Show visible progress and the log path.
+- Report `app_started` before the bootstrap shell script starts.
 - Resolve `/downloads/current-release.json`.
 - Show planned mod/resource/shader counts.
+- Report each visible setup step to `/client-logs/installer-event`.
 - Download the about-1 GB client ZIP on first install.
 - Install or reuse Java 25.
 - Sync mods, resource packs, and shader packs.
@@ -32,6 +35,35 @@ ready.
 - Install `Pummelchen Minecraft.command`.
 - Install `Pummelchen Send Logs.command`.
 - Write state into `~/Library/Application Support/minecraft/.pummelchen`.
+- Record a completed setup timestamp in SQLite when the full install succeeds.
+- Send a redacted recent log excerpt immediately when a setup error is observed.
+
+## Installer Telemetry
+
+Endpoint:
+
+```text
+http://91.99.176.243:7788/client-logs/installer-event
+```
+
+SQLite tables:
+
+```text
+client_installer_sessions
+client_installer_events
+```
+
+Useful query:
+
+```bash
+sqlite3 /var/minecraft_mods/data/minecraft_mods.sqlite \
+  "SELECT first_seen_at, completed_at, status, release_id, event_count, latest_message FROM client_installer_sessions ORDER BY first_seen_at DESC LIMIT 20;"
+```
+
+The first event is sent synchronously by the native app so a direct startup
+failure leaves an incomplete remote session. Bootstrap and managed-installer
+events are best-effort and never block a working install if telemetry is
+temporarily unavailable.
 
 ## Auto-Updater
 

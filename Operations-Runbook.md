@@ -50,6 +50,19 @@ python3 scripts/generate_status_site.py \
   --public-url http://91.99.176.243:7788
 ```
 
+## Prune Old Release Artifacts
+
+```bash
+cd /var/minecraft_mods
+python3 scripts/release_manager.py prune --keep 2
+df -h /
+du -xhd1 /var/minecraft_mods/releases | sort -h | tail
+```
+
+This keeps the active release plus two inactive rollback releases and removes
+older generated release directories/public links. Use it after repeated test
+release builds if root disk free space drops unexpectedly.
+
 ## Validate Client Sync Manifest
 
 ```bash

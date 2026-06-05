@@ -72,6 +72,7 @@ Immutable releases are managed by:
 python3 /var/minecraft_mods/scripts/release_manager.py list
 python3 /var/minecraft_mods/scripts/release_manager.py validate <release-id>
 python3 /var/minecraft_mods/scripts/release_manager.py current-json
+python3 /var/minecraft_mods/scripts/release_manager.py prune --keep 2
 ```
 
 Each release stores:
@@ -88,6 +89,11 @@ Each release stores:
 Clients resolve `/downloads/current-release.json` and then sync from the
 release-specific manifest. The old `/downloads/client-sync-manifest.tsv` path is
 only a compatibility fallback.
+
+Release pruning keeps the active release plus the requested number of inactive
+rollback releases. It removes older generated release directories and public
+download links, then records a `prune` event in SQLite. Run it after heavy
+test/debug cycles because each full client ZIP plus MRPack release is large.
 
 ## Rollback
 

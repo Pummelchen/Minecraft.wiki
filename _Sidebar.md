@@ -5,6 +5,7 @@
 - [[Operations Runbook|Operations-Runbook]]
 - [[Deployment and Releases|Deployment-and-Releases]]
 - [[Mod Database|Mod-Database]]
+- [[Mod Acceptance Lab|Mod-Acceptance-Lab]]
 - [[Server Automation|Server-Automation]]
 - [[Mac Client|Mac-Client]]
 - [[Monitoring]]

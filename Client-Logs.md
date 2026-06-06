@@ -90,10 +90,17 @@ sqlite3 /var/minecraft_mods/data/minecraft_mods.sqlite \
 
 ## Retention
 
-No automatic retention policy is currently implemented. For 100 clients, add a
-retention job such as:
+Release cleanup implements the active retention policy:
 
-- Keep all uploads for 14 days.
-- Keep crash-headline metadata in SQLite longer.
-- Prune zip bundles older than the retention window.
-- Alert if upload storage grows unexpectedly.
+- Diagnostic ZIP uploads older than 30 days are removed.
+- Stale `.upload-*` partial upload files older than one hour are removed.
+- Empty upload date directories are pruned.
+- SQLite upload metadata remains available for review.
+
+Run manually:
+
+```bash
+cd /var/minecraft_mods
+python3 scripts/release_manager.py cleanup --dry-run
+python3 scripts/release_manager.py cleanup
+```

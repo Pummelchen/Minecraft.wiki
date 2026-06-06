@@ -66,9 +66,46 @@ Current exported signals include:
 - Crash report counters.
 - SQLite update-event counters.
 - Active release label.
+- Current release pointer presence, age, and DB active-release match.
+- Optional RCON/Spark TPS/MSPT.
 
-TPS/MSPT are best-effort log parses unless a profiler or command writes
-parseable values to logs.
+TPS/MSPT are authoritative only when RCON is enabled safely and Spark responds
+to `spark tps`. The exporter connects to `127.0.0.1`; before enabling RCON,
+firewall port `25575` away from the public internet and store the secret at:
+
+```text
+/var/minecraft_mods/secrets/rcon.password
+```
+
+Without that secret, TPS/MSPT fall back to log parsing and emit `-1` when no
+signal is available.
+
+## Alert Rules
+
+Project-owned alert rules live in:
+
+```text
+monitoring/alert-rules/
+/etc/prometheus/pummelchen-rules/
+```
+
+They cover:
+
+- Minecraft status ping down.
+- Java process missing.
+- Recent crash reports.
+- High JVM heap or resident memory.
+- Low TPS and high MSPT when TPS/MSPT are available.
+- Low root disk space.
+- Missing, stale, or SQLite-mismatched `current-release.json`.
+
+Validate rules:
+
+```bash
+cd /var/minecraft_mods
+python3 scripts/validate_prometheus_rules.py monitoring/alert-rules/*.yml
+promtool check rules monitoring/alert-rules/*.yml
+```
 
 ## Grafana
 

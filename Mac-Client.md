@@ -18,6 +18,11 @@ client ZIP from the VPS on first install, verifies SHA256, runs
 ready. Version 1.2 also reports installer lifecycle events to the VPS from app
 startup through final success/failure.
 
+The DMG is unsigned and not notarized because the project has no Apple Developer
+account. First launch therefore uses the normal macOS manual override path. The
+installer still verifies the downloaded client ZIP and per-file sync payloads by
+SHA256 before installing files.
+
 ## Installer Responsibilities
 
 - Verify Apple Silicon architecture.

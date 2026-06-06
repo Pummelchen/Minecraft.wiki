@@ -23,8 +23,15 @@ batch inputs, and lightweight CSV exports. It intentionally excludes:
 From a local checkout:
 
 ```bash
-bash scripts/validate_project.sh
+PYTHON_BIN=/Users/andreborchert/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3 bash scripts/validate_project.sh
 bash scripts/deploy_project.sh --host root@91.99.176.243
+```
+
+Fresh VPS package bootstrap is explicit and separate from normal deploy:
+
+```bash
+sudo bash scripts/provision_vps_packages.sh --dry-run
+sudo bash scripts/provision_vps_packages.sh --include-grafana
 ```
 
 To create a new immutable release from the current server/client files during
@@ -35,10 +42,11 @@ bash scripts/deploy_project.sh --host root@91.99.176.243 --create-release
 ```
 
 The deploy script validates locally, syncs project-owned files, installs
-systemd/Nginx/Prometheus/Grafana config, runs the VPS validation gate, repairs
-client package resource-pack metadata, rebuilds the client package when that
-repair changes files, validates required client mod dependencies, regenerates
-the public site, smoke-tests HTTP and metrics, and checks SQLite integrity.
+systemd/Nginx/Prometheus/Grafana config and Prometheus alert rules, runs the VPS
+validation gate, repairs client package resource-pack metadata, rebuilds the
+client package when that repair changes files, validates required client mod
+dependencies, regenerates the public site, smoke-tests HTTP and metrics, and
+checks SQLite integrity.
 
 ## Release Discipline
 
@@ -94,6 +102,15 @@ Release pruning keeps the active release plus the requested number of inactive
 rollback releases. It removes older generated release directories and public
 download links, then records a `prune` event in SQLite. Run it after heavy
 test/debug cycles because each full client ZIP plus MRPack release is large.
+
+The broader cleanup command also removes old diagnostic ZIP uploads, stale
+partial upload files, empty upload directories, test logs, rollback snapshots,
+and recreatable HeadlessMC caches:
+
+```bash
+python3 /var/minecraft_mods/scripts/release_manager.py cleanup --dry-run
+python3 /var/minecraft_mods/scripts/release_manager.py cleanup --include-headless-cache
+```
 
 ## Rollback
 

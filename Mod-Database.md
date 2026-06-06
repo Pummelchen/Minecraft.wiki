@@ -33,6 +33,32 @@ Summary:
 python3 scripts/moddb.py --db data/minecraft_mods.sqlite summary
 ```
 
+Normalize legacy or manually edited status rows:
+
+```bash
+python3 scripts/moddb.py --db data/minecraft_mods.sqlite normalize-statuses
+```
+
+## Top-Level Statuses
+
+`mods.active_status` is intentionally compact. Detailed reasons stay in
+`mods.server_status`, `mods.client_package`, and `mod_notes`.
+
+- `ok` - accepted and usable in the project.
+- `failed` - tested and rejected, crashed, or disabled.
+- `codex_fixed_candidate` - Codex-repaired duplicate exists, but needs explicit
+  final promotion or rejection.
+- `awaiting_compatible_release` - valid project, no compatible
+  NeoForge/Minecraft 26.1.x file yet.
+- `blocked_by_dependency` - valid project, but a required dependency is missing
+  or incompatible.
+- `reference_only` - tracked for context, but not deployable as a server/client
+  mod.
+- `source_unresolved` - URL/project could not be resolved into a usable source.
+- `duplicate` - duplicate tracker row collapsed into a canonical row.
+- `pending` - imported or queued but not processed yet.
+- `unknown` - genuinely unclassified data that needs review.
+
 Failed canonical mods:
 
 ```bash

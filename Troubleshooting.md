@@ -53,7 +53,8 @@ Typical hard failures:
 - Missing required mod: add the dependency to the server client package, rebuild,
   release, then sync the client.
 - Wrong Minecraft range: replace the mod with a 26.1.2-compatible file or mark
-  it failed/skipped.
+  it `awaiting_compatible_release`, `blocked_by_dependency`, or `failed`
+  depending on the reason.
 - Pack metadata crash: run `sanitize_resource_pack_metadata.py` on
   `/var/minecraft_26.1.2/client-package`, rebuild the client ZIP/MRPack, create
   a release, then rerun the Mac smoke test.

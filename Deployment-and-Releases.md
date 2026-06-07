@@ -132,8 +132,9 @@ python3 scripts/backup_releases_local.py \
 
 The current promoted release backs up as
 `Backup/Server_26.1.2_2026-06-06_V1.zip` and
-`Backup/Client_2026-06-06_V1.zip`. Older timestamped deploy releases use labels
-such as `2026-06-05_130507`.
+`Backup/Client_2026-06-06_V1.zip`. Timestamped deploy release IDs are skipped
+by default; local backup ZIPs are reserved for version-style labels such as
+`YYYY-MM-DD_V1`.
 
 ## Rollback
 

@@ -98,6 +98,10 @@ Clients resolve `/downloads/current-release.json` and then sync from the
 release-specific manifest. The old `/downloads/client-sync-manifest.tsv` path is
 only a compatibility fallback.
 
+Newly generated release IDs use the `release_YYYYMMDD_VN_<label>` style. This
+keeps normal daily/deploy releases eligible for the local flat ZIP backup
+process without creating timestamp-named ZIPs.
+
 Release pruning keeps the active release plus the requested number of inactive
 rollback releases. It removes older generated release directories and public
 download links, then records a `prune` event in SQLite. Run it after heavy
@@ -134,7 +138,8 @@ The current promoted release backs up as
 `Backup/Server_26.1.2_2026-06-06_V1.zip` and
 `Backup/Client_26.1.2_2026-06-06_V1.zip`. Timestamped deploy release IDs are skipped
 by default; local backup ZIPs are reserved for version-style labels such as
-`YYYY-MM-DD_V1`.
+`YYYY-MM-DD_V1`. Deploys run with `--create-release` automatically run this
+backup pull after the VPS release is created and activated.
 
 ## Rollback
 

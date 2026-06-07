@@ -11,8 +11,8 @@ http://91.99.176.243:7788/
 It shows:
 
 - Server/VPS metadata.
-- Active release.
-- Minecraft player count and RSS.
+- Last mod version.
+- Minecraft player count.
 - Live CPU/load/RAM/disk mini charts.
 - Successful tested updates from a rolling 7-day window.
 - Grouped server-side active mods.

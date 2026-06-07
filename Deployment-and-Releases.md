@@ -112,6 +112,28 @@ python3 /var/minecraft_mods/scripts/release_manager.py cleanup --dry-run
 python3 /var/minecraft_mods/scripts/release_manager.py cleanup --include-headless-cache
 ```
 
+## Local Mac Release Backups
+
+Local release backups are kept outside git under the source checkout's ignored
+`Backup/` directory. Each release backup contains:
+
+- `server-files/`
+- `client-package/`
+- `release-backup.json`
+
+From the Mac checkout:
+
+```bash
+python3 scripts/backup_releases_local.py \
+  --remote root@91.99.176.243 \
+  --ssh-control-path /tmp/codex-mc-root-91.99.176.243-22 \
+  --release-root /var/minecraft_mods/releases \
+  --output-dir Backup
+```
+
+The current promoted release backs up as `Backup/2026-06-06_V1/`. Older
+timestamped deploy releases use labels such as `Backup/2026-06-05_130507/`.
+
 ## Rollback
 
 Rollback to the previous active release:

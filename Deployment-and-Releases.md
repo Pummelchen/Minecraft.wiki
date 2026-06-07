@@ -98,9 +98,20 @@ Clients resolve `/downloads/current-release.json` and then sync from the
 release-specific manifest. The old `/downloads/client-sync-manifest.tsv` path is
 only a compatibility fallback.
 
+The daily noon UTC updater is a full release pipeline. Cron runs
+`scripts/run_daily_release_pipeline.sh`, which calls
+`scripts/daily_release_pipeline.py`. The pipeline scans and applies compatible
+updates with release creation disabled, runs the 10-mod pyramid server
+acceptance chain, runs the top accepted block through the headless client join
+test, rebuilds and validates the client package, creates and activates the
+release, regenerates the website, runs cleanup, and writes flat release backup
+ZIPs under `/var/minecraft_mods/release_backups`. If acceptance or packaging
+fails after an update is applied, it rolls the live files and DB back to the
+previous active immutable release.
+
 Newly generated release IDs use the `release_YYYYMMDD_VN_<label>` style. This
-keeps normal daily/deploy releases eligible for the local flat ZIP backup
-process without creating timestamp-named ZIPs.
+keeps normal daily/deploy releases eligible for flat ZIP backup names without
+creating timestamp-named ZIPs.
 
 Release pruning keeps the active release plus the requested number of inactive
 rollback releases. It removes older generated release directories and public
@@ -138,8 +149,10 @@ The current promoted release backs up as
 `Backup/Server_26.1.2_2026-06-06_V1.zip` and
 `Backup/Client_26.1.2_2026-06-06_V1.zip`. Timestamped deploy release IDs are skipped
 by default; local backup ZIPs are reserved for version-style labels such as
-`YYYY-MM-DD_V1`. Deploys run with `--create-release` automatically run this
-backup pull after the VPS release is created and activated.
+`YYYY-MM-DD_V1`. The VPS daily pipeline automatically creates the same flat ZIP
+pair under `/var/minecraft_mods/release_backups`. Deploys run with
+`--create-release` additionally pull those ZIPs into local `Backup/` after the
+VPS release is created and activated.
 
 ## Rollback
 

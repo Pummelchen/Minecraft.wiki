@@ -114,12 +114,11 @@ python3 /var/minecraft_mods/scripts/release_manager.py cleanup --include-headles
 
 ## Local Mac Release Backups
 
-Local release backups are kept outside git under the source checkout's ignored
-`Backup/` directory. Each release backup contains:
+Local release backups are kept outside git as flat ZIP files under the source
+checkout's ignored `Backup/` directory. Each release produces:
 
-- `server-files/`
-- `client-package/`
-- `release-backup.json`
+- `Server_26.1.2_<release-label>.zip`
+- `Client_<release-label>.zip`
 
 From the Mac checkout:
 
@@ -131,8 +130,10 @@ python3 scripts/backup_releases_local.py \
   --output-dir Backup
 ```
 
-The current promoted release backs up as `Backup/2026-06-06_V1/`. Older
-timestamped deploy releases use labels such as `Backup/2026-06-05_130507/`.
+The current promoted release backs up as
+`Backup/Server_26.1.2_2026-06-06_V1.zip` and
+`Backup/Client_2026-06-06_V1.zip`. Older timestamped deploy releases use labels
+such as `2026-06-05_130507`.
 
 ## Rollback
 

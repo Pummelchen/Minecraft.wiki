@@ -7,6 +7,7 @@
 - [[Deployment and Releases|Deployment-and-Releases]]
 - [[Server Automation|Server-Automation]]
 - [[Mac Client|Mac-Client]]
+- [[Client Setup Guide|Client-Setup-Guide]]
 - [[Monitoring]]
 - [[Gameplay Load Lab|Gameplay-Load-Lab]]
 - [[Client Logs|Client-Logs]]

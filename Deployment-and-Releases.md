@@ -1,141 +1,116 @@
 # Deployment and Releases
 
-## Source Repository
+> **Core concept**: Every deployable state is captured as an immutable release. Deployments switch pointers between releases. Rollback is atomic — point back to a previous release and restart.
 
-Source repo:
+## Why Immutable Releases
 
-```text
-https://github.com/Pummelchen/MinecraftServer
-```
+Mod packs are fragile. A release captures the exact tested state (server files, client manifest, DB snapshot, checksums). If a new release causes problems, rollback restores the previous known-good state without reconstructing it from parts. Releases are never mutated after creation.
 
-The GitHub repository tracks source code, docs, configs, monitoring files, URL
-batch inputs, and lightweight CSV exports. It intentionally excludes:
+## Release Artifacts
 
-- Runtime upload tokens.
-- Live SQLite databases.
-- SQLite backups.
-- Built ZIP, MRPack, and DMG packages.
-- Generated `site/public` output.
-- Logs and Python bytecode.
+Each release under `/var/minecraft_mods/releases/<release-id>/` contains:
 
-## Deploy Source Changes To VPS
+| Artifact | Purpose |
+|---|---|
+| `server-files/` | Exact server mod/datapack files at time of release |
+| `client-package/` | Client sync manifest and file references |
+| `client-sync-manifest.tsv` | Per-file SHA256 manifest for client sync |
+| `db-snapshot.sqlite` | Full SQLite backup at release time |
+| `checksums.sha256` | Integrity verification |
+| `release-metadata.json` | Release ID, status, creation timestamp |
+| `changelog.md` | What changed since previous release |
+| `*.zip`, `*.mrpack`, `*.dmg` | Built client artifacts (when present) |
 
-From a local checkout:
+Release ID format: `release_YYYYMMDD_VN_<label>` (e.g., `release_20260606_V1D_pyramid`). The `YYYY-MM-DD_VN` format is required for local backup ZIP eligibility.
+
+## Deploy to VPS
 
 ```bash
-PYTHON_BIN=/Users/andreborchert/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3 bash scripts/validate_project.sh
+# Validate locally, then deploy
+bash scripts/validate_project.sh
 bash scripts/deploy_project.sh --host root@91.99.176.243
+
+# Deploy and create a release from current state
+bash scripts/deploy_project.sh --host root@91.99.176.243 --create-release
 ```
 
-Fresh VPS package bootstrap is explicit and separate from normal deploy:
+**What deploy does**: Runs local quality gate → rsyncs project files → installs/reloads systemd services → installs Nginx/Prometheus/Grafana config → installs alert rules → repairs resource-pack metadata → rebuilds client package if needed → validates client dependencies → regenerates status site → smoke-tests HTTP and metrics → checks SQLite integrity.
 
+**Fresh VPS bootstrap** (explicit, not part of normal deploy):
 ```bash
 sudo bash scripts/provision_vps_packages.sh --dry-run
 sudo bash scripts/provision_vps_packages.sh --include-grafana
 ```
 
-To create a new immutable release from the current server/client files during
-deploy:
+## Daily Release Pipeline
 
-```bash
-bash scripts/deploy_project.sh --host root@91.99.176.243 --create-release
+The cron at 12:00 UTC runs the full pipeline automatically:
+
+```
+cron → run_daily_release_pipeline.sh → daily_release_pipeline.py
 ```
 
-The deploy script validates locally, syncs project-owned files, installs
-systemd/Nginx/Prometheus/Grafana config and Prometheus alert rules, runs the VPS
-validation gate, repairs client package resource-pack metadata, rebuilds the
-client package when that repair changes files, validates required client mod
-dependencies, regenerates the public site, smoke-tests HTTP and metrics, and
-checks SQLite integrity.
+Pipeline stages:
+1. **Scan**: Check up to 40 tracker rows for compatible new releases
+2. **Test**: Apply up to 5 candidates through isolated acceptance + full-pack boot
+3. **Acceptance**: Run 10-mod pyramid chain on staging server snapshot
+4. **Headless**: Top accepted block through headless client join test
+5. **Package**: Rebuild and validate client package in isolation
+6. **Release**: Create immutable release from staging snapshot
+7. **Deploy**: Activate release on live server
+8. **Cleanup**: Prune old releases, remove stale artifacts, backup ZIPs
 
-## Release Discipline
+**Safety**: The pipeline uses `/var/minecraft_mods/.pipeline_staging` as a staging area. Live server files are not mutated until the deploy step. If any late step fails, rollback to the previous active release is automatic.
 
-Current release artifacts are generated from `/var/minecraft_26.1.2/client-package`:
-
-- `minecraft_26.1.2_client_macos_apple_silicon.zip`
-- `minecraft_26.1.2_client_macos_apple_silicon.zip.sha256`
-- `pummelchen-server-26.1.2.mrpack`
-- `Pummelchen-Client-Installer.dmg`
-
-Before creating a release, the package must pass:
+## Release Management Commands
 
 ```bash
-cd /var/minecraft_mods
-python3 scripts/sanitize_resource_pack_metadata.py /var/minecraft_26.1.2/client-package --write
-python3 scripts/daily_update.py --db data/minecraft_mods.sqlite --server-dir /var/minecraft_26.1.2 rebuild-client
-python3 scripts/check_client_mod_dependencies.py /var/minecraft_26.1.2/client-package --minecraft-version 26.1.2 --neoforge-version 26.1.2.71
+# List all releases
+python3 scripts/release_manager.py list
+
+# Validate a specific release
+python3 scripts/release_manager.py validate <release-id>
+
+# Show current release JSON
+python3 scripts/release_manager.py current-json
+
+# Prune old releases (keep active + N rollback)
+python3 scripts/release_manager.py prune --keep 2
+
+# Cleanup artifacts (dry run first)
+python3 scripts/release_manager.py cleanup --dry-run
+python3 scripts/release_manager.py cleanup --include-headless-cache
 ```
 
-After syncing a Mac test client to the release, run:
+## Rollback
+
+**Why explicit DB restore**: DB restore is a separate flag so operational logs (update events, test runs) created after the release are not silently lost.
 
 ```bash
-python3 scripts/macos_client_launch_smoke.py --timeout 600
+# Rollback to previous release
+python3 scripts/release_manager.py rollback
+systemctl restart pummelchen-minecraft.service
+
+# Rollback to specific release with DB restore
+python3 scripts/release_manager.py rollback --release-id <release-id> --restore-db
+systemctl restart pummelchen-minecraft.service
 ```
 
-Do not mark a release as tested for clients if the real macOS smoke fails.
+## Client Sync Protocol
 
-Immutable releases are managed by:
-
-```bash
-python3 /var/minecraft_mods/scripts/release_manager.py list
-python3 /var/minecraft_mods/scripts/release_manager.py validate <release-id>
-python3 /var/minecraft_mods/scripts/release_manager.py current-json
-python3 /var/minecraft_mods/scripts/release_manager.py prune --keep 2
+```
+Client resolves:  /downloads/current-release.json → { "release_id": "release_..." }
+Client fetches:   /downloads/releases/<release-id>/client-sync-manifest.tsv
+Client compares:  local file hashes vs manifest SHA256
+Client downloads: only changed files from /downloads/releases/<release-id>/client-files/
+Client verifies:  SHA256 per file before installation
 ```
 
-Each release stores:
-
-- release ID and status,
-- server files and datapacks,
-- client package manifest,
-- ZIP/MRPack/DMG artifacts when present,
-- checksums,
-- DB snapshot,
-- changelog and metadata,
-- public client sync manifest under `/downloads/releases/<release-id>/`.
-
-Clients resolve `/downloads/current-release.json` and then sync from the
-release-specific manifest. The old `/downloads/client-sync-manifest.tsv` path is
-only a compatibility fallback.
-
-The daily noon UTC updater is a full release pipeline. Cron runs
-`scripts/run_daily_release_pipeline.sh`, which calls
-`scripts/daily_release_pipeline.py`. The pipeline scans and applies compatible
-updates with release creation disabled, runs the 10-mod pyramid server
-acceptance chain, runs the top accepted block through the headless client join
-test, rebuilds and validates the client package, creates and activates the
-release, regenerates the website, runs cleanup, and writes flat release backup
-ZIPs under `/var/minecraft_mods/release_backups`. If acceptance or packaging
-fails after an update is applied, it rolls the live files and DB back to the
-previous active immutable release.
-
-Newly generated release IDs use the `release_YYYYMMDD_VN_<label>` style. This
-keeps normal daily/deploy releases eligible for flat ZIP backup names without
-creating timestamp-named ZIPs.
-
-Release pruning keeps the active release plus the requested number of inactive
-rollback releases. It removes older generated release directories and public
-download links, then records a `prune` event in SQLite. Run it after heavy
-test/debug cycles because each full client ZIP plus MRPack release is large.
-
-The broader cleanup command also removes old diagnostic ZIP uploads, stale
-partial upload files, empty upload directories, test logs, rollback snapshots,
-and recreatable HeadlessMC caches:
-
-```bash
-python3 /var/minecraft_mods/scripts/release_manager.py cleanup --dry-run
-python3 /var/minecraft_mods/scripts/release_manager.py cleanup --include-headless-cache
-```
+The legacy `/downloads/client-sync-manifest.tsv` path is a compatibility fallback.
 
 ## Local Mac Release Backups
 
-Local release backups are kept outside git as flat ZIP files under the source
-checkout's ignored `Backup/` directory. Each release produces:
-
-- `Server_26.1.2_<release-label>.zip`
-- `Client_26.1.2_<release-label>.zip`
-
-From the Mac checkout:
+Flat ZIP backups in the source checkout's `Backup/` directory (gitignored):
 
 ```bash
 python3 scripts/backup_releases_local.py \
@@ -145,30 +120,22 @@ python3 scripts/backup_releases_local.py \
   --output-dir Backup
 ```
 
-The current promoted release backs up as
-`Backup/Server_26.1.2_2026-06-06_V1.zip` and
-`Backup/Client_26.1.2_2026-06-06_V1.zip`. Timestamped deploy release IDs are skipped
-by default; local backup ZIPs are reserved for version-style labels such as
-`YYYY-MM-DD_V1`. The VPS daily pipeline automatically creates the same flat ZIP
-pair under `/var/minecraft_mods/release_backups`. Deploys run with
-`--create-release` additionally pull those ZIPs into local `Backup/` after the
-VPS release is created and activated.
+Output: `Server_26.1.2_<label>.zip`, `Client_26.1.2_<label>.zip`. The VPS daily pipeline also creates these under `/var/minecraft_mods/release_backups`.
 
-## Rollback
+## Pre-Release Validation
 
-Rollback to the previous active release:
+Before creating a release, the package must pass:
 
 ```bash
-python3 /var/minecraft_mods/scripts/release_manager.py rollback
-systemctl restart pummelchen-minecraft.service
+# Repair known schema drift
+python3 scripts/sanitize_resource_pack_metadata.py /var/minecraft_26.1.2/client-package --write
+
+# Rebuild client package
+python3 scripts/daily_update.py --db data/minecraft_mods.sqlite --server-dir /var/minecraft_26.1.2 rebuild-client
+
+# Validate client dependencies
+python3 scripts/check_client_mod_dependencies.py /var/minecraft_26.1.2/client-package --minecraft-version 26.1.2 --neoforge-version 26.1.2.71
+
+# Real macOS client smoke (on Mac with Minecraft installed)
+python3 scripts/macos_client_launch_smoke.py --timeout 600
 ```
-
-Rollback to a specific release and restore the DB snapshot:
-
-```bash
-python3 /var/minecraft_mods/scripts/release_manager.py rollback --release-id <release-id> --restore-db
-systemctl restart pummelchen-minecraft.service
-```
-
-DB restore is explicit so operational logs created after the release are not
-silently removed.

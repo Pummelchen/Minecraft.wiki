@@ -1,65 +1,63 @@
 # Production Readiness
 
-The control plane is useful and hardened, but Minecraft gameplay at 100 clients
-needs stronger runtime proof than boot tests.
+> **Current state**: The control plane is functional and hardened for single-operator use. The main gap is proving gameplay stability under 100 concurrent clients — boot tests prove the server starts, not that it stays stable under load.
 
-## What Is Good
+## What Works Well
 
-- SQLite source of truth.
-- One-mod-at-a-time update testing.
-- Rollback behavior for failed boot tests and package rebuild failures.
-- Client package SHA256 validation.
-- Per-file client auto-update.
-- Mac Client Doctor log upload path.
-- Public status/install site.
-- Hardened nginx and systemd service boundaries.
-- Immutable release model with rollback, checksums, DB snapshots, and pinned
-  client manifests.
-- Prometheus/Grafana observability with project-owned alert rules.
-- Gameplay/load lab plus pre-session network/release preflight.
-- Validated deploy script and GitHub quality gate.
-- Git repository with secrets ignored.
+| Capability | Status | Why it matters |
+|---|---|---|
+| SQLite source of truth | Production | Single consistent state for all operations |
+| One-mod-at-a-time testing | Production | Isolates failure to the candidate mod |
+| Automated rollback | Production | Failed updates restore previous state |
+| Client SHA256 validation | Production | Tamper-proof client distribution |
+| Per-file auto-update | Production | Efficient updates without full re-download |
+| Client Doctor uploads | Production | Remote diagnostics without screen sharing |
+| Immutable releases | Production | Atomic deploy, instant rollback |
+| Systemd service hardening | Production | Limited blast radius if a service is compromised |
+| Prometheus alerts | Production | Proactive issue detection |
+| CI quality gate | Production | Errors caught before reaching VPS |
+| Secrets excluded from git | Production | No credential leakage |
 
-## What Is Not Good Yet
+## Known Gaps
 
-- Boot tests prove startup, not gameplay stability.
-- No staged/canary client rollout channel.
-- No protocol-compatible automated 100-client gameplay simulation yet.
-- Client upload token is shared across clients.
-- Mac DMG is unsigned and not notarized because the project has no Apple
-  Developer account.
+| Gap | Impact | Mitigation |
+|---|---|---|
+| Boot tests ≠ gameplay stability | Server starts but may crash during play | Gameplay load lab (scenarios exist but limited) |
+| No canary client rollout | All clients update simultaneously | Manual rollback available |
+| No 100-client simulation | Cannot validate large-session readiness | `manual_join_window` scenario + preflight |
+| Shared upload token | One compromised client = all clients affected | Acceptable for current scale |
+| Unsigned DMG | macOS Gatekeeper blocks first launch | Manual override documented on status page |
 
-## Five Highest-Impact Improvements
+## Highest-Impact Improvements (Priority Order)
 
-1. Protocol-compatible gameplay load clients.
-   - Simulate staged joins, chunk exploration, idle, reconnects, and restarts.
-   - Compare TPS/RAM/CPU/GC per release and per mod group.
+### 1. Protocol-Compatible Load Clients
+**Why**: Boot tests prove startup, not sustained gameplay. Simulated clients running chunk exploration, idle, reconnects, and restarts would compare TPS/RAM/CPU/GC across releases.
+**Blocker**: No protocol-compatible bot framework selected yet.
 
-2. RCON/Spark TPS/MSPT with firewall hardening.
-   - Keep RCON blocked from the public internet before enabling it.
-   - Feed authoritative TPS/MSPT into Prometheus alerts.
+### 2. RCON/Spark TPS/MSPT with Firewall
+**Why**: Authoritative TPS/MSPT data enables precise performance regression detection and alerting. Currently falls back to log parsing which is less reliable.
+**Prerequisite**: Port 25575 must be firewalled from public internet before enabling RCON.
 
-3. Staged client rollouts.
-   - `canary`, `stable`, and `rollback` channels.
-   - Promote only after a clean canary window.
+### 3. Staged Client Rollouts
+**Why**: All clients update simultaneously. A bad release affects everyone at once.
+**Design**: `canary`, `stable`, `rollback` channels. Promote only after a clean canary window.
 
-4. Per-client install identity.
-   - Replace the shared upload token with revocable client identities.
-   - Keep anonymous player-facing installs but make support uploads attributable.
+### 4. Per-Client Install Identity
+**Why**: Shared upload token means one compromised client affects all. Revocable per-client identities would make support uploads attributable without losing anonymous install capability.
 
-5. Pregenerated event worlds.
-   - Pregenerate worldgen-heavy areas before large sessions.
-   - Keep rollback snapshots for event-ready worlds.
+### 5. Pregenerated Event Worlds
+**Why**: World generation is CPU-intensive. Pregenerating areas before large sessions prevents lag spikes during play.
+**Includes**: Rollback snapshots for event-ready worlds.
 
-## Go-Live Gate For 100 Clients
+## Go-Live Gate for 100 Clients
 
-Before a large event:
+Before a large event, verify all of these:
 
-- Full backup exists and restore has been tested.
-- Server/client parity check is clean.
-- Client canary users updated successfully.
-- At least one realistic gameplay test completed.
-- TPS/MSPT and heap are being monitored, or TPS/MSPT are explicitly accepted as
-  unavailable because RCON is still disabled for security.
-- Client Doctor upload path is confirmed.
-- Rollback plan is written and rehearsed.
+- [ ] Full backup exists and restore has been tested
+- [ ] Server/client parity check is clean (`comm` returns no output)
+- [ ] At least one canary client updated successfully
+- [ ] At least one realistic gameplay test completed (load lab scenario)
+- [ ] TPS/MSPT monitoring active, or explicitly accepted as unavailable
+- [ ] Client Doctor upload path confirmed working
+- [ ] Rollback plan written and rehearsed
+- [ ] Pre-session preflight passed (`load_preflight.py`)

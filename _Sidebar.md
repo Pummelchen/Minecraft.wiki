@@ -1,16 +1,16 @@
-# Pummelchen
+# Pummelchen Server
 
 - [[Home]]
 - [[Architecture]]
-- [[Operations Runbook|Operations-Runbook]]
-- [[Deployment and Releases|Deployment-and-Releases]]
 - [[Mod Database|Mod-Database]]
 - [[Mod Acceptance Lab|Mod-Acceptance-Lab]]
+- [[Deployment and Releases|Deployment-and-Releases]]
 - [[Server Automation|Server-Automation]]
 - [[Mac Client|Mac-Client]]
 - [[Monitoring]]
 - [[Gameplay Load Lab|Gameplay-Load-Lab]]
 - [[Client Logs|Client-Logs]]
+- [[Operations Runbook|Operations-Runbook]]
 - [[Troubleshooting]]
 - [[Security and Secrets|Security-and-Secrets]]
 - [[Production Readiness|Production-Readiness]]

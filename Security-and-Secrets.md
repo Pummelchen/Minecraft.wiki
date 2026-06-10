@@ -1,75 +1,69 @@
 # Security and Secrets
 
-## Do Not Commit
+> **Principle**: Minimize the attack surface. Secrets are runtime-only, monitoring is localhost-only, and the public surface is just Nginx + Minecraft.
 
-The following must not be committed to git:
+## What Must Never Be Committed
 
-- `client-package/tools/upload-token.txt`
-- `/var/minecraft_mods/secrets/client-log-upload.token`
-- live SQLite databases
-- SQLite backups
-- generated packages
-- generated `site/public` output
-- logs and crash bundles
-- SSH credentials or passwords
+| Item | Why |
+|---|---|
+| `client-package/tools/upload-token.txt` | Shared upload secret |
+| `/var/minecraft_mods/secrets/*` | All runtime secrets |
+| Live SQLite databases | Contains operational data |
+| SQLite backups | Same as above |
+| Generated packages (ZIP/MRPack/DMG) | Build artifacts, not source |
+| Generated `site/public/` output | Regenerated from source |
+| Logs and crash bundles | Operational data |
+| SSH credentials or passwords | Obvious |
 
-The source repository keeps only:
+The repository keeps only `client-package/tools/upload-token.txt.example` as a committed placeholder. All exclusions enforced by `.gitignore`.
 
-```text
-client-package/tools/upload-token.txt.example
-```
+## Secret Inventory
 
-## Upload Token
+| Secret | VPS Path | Used By |
+|---|---|---|
+| Client log upload token | `/var/minecraft_mods/secrets/client-log-upload.token` | Client Doctor uploads, DMG installer events |
+| RCON password | `/var/minecraft_mods/secrets/rcon.password` | Prometheus MC exporter (optional TPS/MSPT) |
 
-The client log upload token is a shared runtime secret. It is required by
-installed clients and by the VPS upload receiver.
-
-Production path:
-
-```text
-/var/minecraft_mods/secrets/client-log-upload.token
-```
-
-Client package path:
-
-```text
-/var/minecraft_26.1.2/client-package/tools/upload-token.txt
-```
-
-If the token leaks:
-
-1. Generate a new token on the VPS.
-2. Replace the token in the active client package.
-3. Rebuild client ZIP/MRPack.
-4. Regenerate status site.
-5. Ask clients to reinstall or update through the managed package path.
+**Token rotation procedure** (if upload token leaks):
+1. Generate new token on VPS
+2. Replace in active client package
+3. Rebuild client ZIP/MRPack
+4. Regenerate status site
+5. Clients update on next sync
 
 ## Service Hardening
 
-The client log receiver and live stats writer use systemd sandboxing:
+All project services use systemd sandboxing:
 
-- `NoNewPrivileges=true`
-- `PrivateTmp=true`
-- `PrivateDevices=true`
-- `ProtectSystem=strict`
-- `ProtectHome=true`
-- limited `ReadWritePaths`
-- kernel/control-group protection
-- native syscall architecture
+| Directive | Purpose |
+|---|---|
+| `NoNewPrivileges=true` | Prevent privilege escalation |
+| `PrivateTmp=true` | Isolated /tmp |
+| `PrivateDevices=true` | No device access |
+| `ProtectSystem=strict` | Read-only system directories |
+| `ProtectHome=true` | No home directory access |
+| Limited `ReadWritePaths` | Only specific directories writable |
+| Kernel/cgroup protection | Restrict kernel and cgroup access |
+| Native syscall architecture | Block non-native syscall ABIs |
 
 ## Public Surface
 
-Public ports intentionally used by this project:
+Only two ports are intentionally public:
 
-- `7788/tcp`: nginx status/install site.
-- `25565/tcp`: Minecraft server.
+| Port | Service | Justification |
+|---|---|---|
+| `7788/tcp` | Nginx status/install site | Players need to see status and download client |
+| `25565/tcp` | Minecraft server | Players need to connect |
 
-The Client Doctor receiver listens only on localhost and is proxied by nginx.
-Prometheus exporters should stay bound to localhost.
+Everything else is localhost-only:
+- Client log receiver (7791) — proxied by Nginx
+- Prometheus (9090), Node exporter (9100), Blackbox (9115)
+- MC metrics exporter (7792)
+- RCON (25575) — must be firewalled if enabled
 
 ## Git Secret Check
 
-Before pushing:
+Before pushing, verify no secrets are committed:
 
 ```bash
 token="$(cat client-package/tools/upload-token.txt)"

@@ -1,53 +1,46 @@
-# Pummelchen Minecraft Server Wiki
+# Pummelchen Minecraft Server — Operator Wiki
 
-This wiki is the operator handbook for the Pummelchen Server Minecraft project.
-The source repository is `Pummelchen/MinecraftServer`; the production project
-copy runs on the VPS at `/var/minecraft_mods`, outside the active Minecraft
-server folder.
+> **Audience**: AI agents and human operators managing this Minecraft mod pack platform. This wiki documents architecture decisions, operational procedures, design rationale, and system invariants.
 
-## Current Production Snapshot
+## System Identity
 
-- Public status page: `http://91.99.176.243:7788/`
-- Minecraft server address: `91.99.176.243:25565`
-- Active server folder: `/var/minecraft_26.1.2`
-- Project/control-plane folder: `/var/minecraft_mods`
-- Source of truth: `/var/minecraft_mods/data/minecraft_mods.sqlite`
-- Runtime: Minecraft `26.1.2`, NeoForge `26.1.2.71`, Java `25`
-- Client target: macOS Apple Silicon M2/M3+
+A single-operator automated mod pack management platform running on a Debian VPS. It tracks ~250 Minecraft mods in SQLite, tests candidates in isolated throwaway servers before they touch production, builds and distributes a macOS Apple Silicon client package, and serves a live status page. The entire system is designed around one principle: **no mod reaches the live server without passing automated acceptance tests first**.
 
-## What This Project Does
+## Quick Reference
 
-The project manages a large NeoForge Minecraft server pack with a SQLite-backed
-mod tracker, automated update checks, one-mod-at-a-time boot testing, a synced
-Mac client package, a simple public status/install page, live VPS stats, and a
-Client Doctor upload path for crash logs. The current production path also has
-immutable releases with rollback, a managed Minecraft systemd service,
-Prometheus/Grafana observability, CI/deploy validation, and a gameplay load lab.
+| Item | Value |
+|---|---|
+| Status page | `http://91.99.176.243:7788/` |
+| Server address | `91.99.176.243:25565` |
+| Source of truth | `/var/minecraft_mods/data/minecraft_mods.sqlite` |
+| Runtime | Minecraft `26.1.2`, NeoForge `26.1.2.71`, Java `25` |
+| Client target | macOS Apple Silicon M2/M3+ |
+| Active release | `release_20260606_V1D_pyramid` |
+| Daily update | Cron at 12:00 UTC via `daily_release_pipeline.py` |
 
-The Google Sheet is legacy context only. Current mod state lives in SQLite.
+## Navigation
 
-## Start Here
+- [[Architecture]] — System topology, data flow, component responsibilities
+- [[Mod Database|Mod-Database]] — SQLite schema, status taxonomy, useful queries
+- [[Mod Acceptance Lab|Mod-Acceptance-Lab]] — Testing strategy, pyramid rollups, failure handling
+- [[Deployment and Releases|Deployment-and-Releases]] — Release discipline, rollback, deploy commands
+- [[Server Automation|Server-Automation]] — Cron jobs, daily pipeline, status site regeneration
+- [[Mac Client|Mac-Client]] — DMG installer, auto-updater, client doctor
+- [[Monitoring]] — Prometheus, Grafana, alert rules, public status page
+- [[Gameplay Load Lab|Gameplay-Load-Lab]] — Scenario testing beyond boot validation
+- [[Client Logs|Client-Logs]] — Diagnostic upload pipeline, installer telemetry
+- [[Troubleshooting]] — Decision trees for common failure modes
+- [[Security and Secrets|Security-and-Secrets]] — Secret management, hardening, public surface
+- [[Production Readiness|Production-Readiness]] — Current gaps, improvement roadmap, 100-client gate
 
-- [[Architecture]]
-- [[Operations Runbook|Operations-Runbook]]
-- [[Deployment and Releases|Deployment-and-Releases]]
-- [[Mod Database|Mod-Database]]
-- [[Server Automation|Server-Automation]]
-- [[Mac Client|Mac-Client]]
-- [[Monitoring]]
-- [[Gameplay Load Lab|Gameplay-Load-Lab]]
-- [[Client Logs|Client-Logs]]
-- [[Troubleshooting]]
-- [[Security and Secrets|Security-and-Secrets]]
-- [[Production Readiness|Production-Readiness]]
+## Golden Rules (Invariants)
 
-## Golden Rules
+These must always hold true. If any operation would violate one, stop and reassess.
 
-- Do not commit runtime secrets, live SQLite databases, generated packages, or
-  generated status-site output.
-- Only mark server mods OK after a boot test passes.
-- Every active server-side file must be present in the client package.
-- Rebuild the client package and status site after accepted mod changes.
-- Promote tested changes through immutable release IDs.
-- Treat successful boot as necessary but not sufficient for 100-client
-  readiness.
+1. **SQLite is the source of truth.** All mod state, test results, and release metadata flow through the database.
+2. **No mod reaches production without a boot test.** Isolated acceptance → full-pack boot → headless client join.
+3. **Server and client must stay in sync.** Every active server-side jar must exist in the client package.
+4. **Releases are immutable.** Once created, a release directory is never modified. Rollback switches pointers.
+5. **Secrets are never committed.** Tokens, passwords, live databases, and generated output are excluded by `.gitignore`.
+6. **The public page must not expose secrets.** Status site is static HTML generated from safe data only.
+7. **Fail closed.** If sync fails, the client updater must not open Minecraft. If tests fail, the pipeline must not deploy.

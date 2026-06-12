@@ -52,6 +52,17 @@ install -m 0755 \
   --project-root /opt/pummelchen-swift/runtime
 ```
 
+## Release Activation
+
+The Swift server app owns release activation. An activated release updates:
+
+- `downloads/current-release.json`.
+- `downloads/current-release.txt`.
+- Root download links for the macOS DMG, client ZIP, MRPack, and checksum sidecars.
+- The tested-updates JSON feed served by nginx.
+
+Build the Debian server binary on the VPS. Do not copy a macOS build to `/opt/pummelchen-swift/bin`.
+
 ## Start Service
 
 ```text

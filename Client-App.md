@@ -25,6 +25,7 @@ Client App/PummelchenClient
 - Show release history and diagnostics.
 - Receive server control messages.
 - Repair missing or mismatched files through the app UI.
+- Retry transient network failures without requiring player action.
 
 ## Local State
 
@@ -96,3 +97,14 @@ The client app manages its own Java and NeoForge runtime requirements.
 - Quarantine unmanaged files when they conflict with the managed release.
 - Record every sync run in local DuckDB.
 - Report status and inventory only through authenticated server APIs.
+
+## Repair Behavior
+
+The client treats the server release manifest as authoritative.
+
+- Release metadata, manifests, downloads, and client reports use retry/backoff for transient network failures.
+- The status view audits the installed release against the manifest when the local release marker matches the server release.
+- Missing, empty, size-mismatched, or SHA256-mismatched managed files put the app into `Repair Needed`.
+- `Sync Now` downloads only the failed files, verifies size and SHA256, and then atomically replaces the local copy.
+- Failed sync runs are recorded locally and reported to the server when the client API token is configured.
+- Server-side client health uses the uploaded sync run, inventory, and defaults-health events to show operators which clients are synced, blocked, corrupt, or need defaults repair.

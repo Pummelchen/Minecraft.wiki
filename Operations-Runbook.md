@@ -99,6 +99,32 @@ bash scripts/validate_project.sh
 
 This affects newly generated chunks and fresh worlds. Existing chunks keep their current biome layout.
 
+## Rich Ore Veins
+
+New worlds and newly generated chunks include `pummelchen-rich-ores.zip`, a project datapack that overrides vanilla configured ore features for overworld iron, gold, and diamonds. Placement attempts are unchanged; the individual vein size is larger when an ore vein is generated.
+
+Current sizes:
+
+| Feature | Vanilla | Pummelchen |
+|---|---:|---:|
+| `ore_iron` | 9 | 64 |
+| `ore_iron_small` | 4 | 40 |
+| `ore_gold` | 9 | 64 |
+| `ore_gold_buried` | 9 | 64 |
+| `ore_diamond_small` | 4 | 40 |
+| `ore_diamond_medium` | 8 | 64 |
+| `ore_diamond_large` | 12 | 64 |
+| `ore_diamond_buried` | 8 | 64 |
+
+Minecraft caps configured ore feature size at 64, so requested 10x values above 64 are clamped to the valid maximum.
+
+Rebuild after changing the policy:
+
+```bash
+python3 scripts/build_rich_ores_datapack.py
+bash scripts/validate_project.sh
+```
+
 ## Check Server-Client Parity
 
 ```bash

@@ -10,7 +10,7 @@ The Swift/DuckDB system should keep the public attack surface small.
 - Write APIs require authentication.
 - Downloads are served as static files.
 - HTTPS is served through Let's Encrypt on `pummelchen.91.99.176.243.nip.io`.
-- Raw IP HTTP access remains available for compatibility, but the named domain redirects to HTTPS.
+- Raw IP HTTP access and old port `7788` are redirect-only compatibility endpoints. Application content is served over HTTPS.
 
 ## Secrets
 

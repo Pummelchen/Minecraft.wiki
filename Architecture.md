@@ -8,7 +8,7 @@ Internet
   v
 nginx public edge
   |-- HTTPS: pummelchen.91.99.176.243.nip.io
-  |-- compatibility HTTP/IP access
+  |-- HTTP/IP redirect-only compatibility access
   |-- static website
   |-- release downloads
   |-- /api/v1/* proxy
@@ -76,7 +76,7 @@ Minecraft installation
 ## Live Network Shape
 
 - Public HTTPS: `https://pummelchen.91.99.176.243.nip.io`
-- Public HTTP compatibility: `http://91.99.176.243` and `http://91.99.176.243:7788`
+- Public HTTP compatibility redirects only: `http://91.99.176.243` and `http://91.99.176.243:7788`
 - Public Minecraft: `91.99.176.243:25565`
 - Internal Swift API: `127.0.0.1:8787`
 - Internal RCON: local only

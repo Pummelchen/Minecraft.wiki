@@ -112,6 +112,8 @@ curl http://91.99.176.243/api/v1/status
 curl http://91.99.176.243:7788/api/v1/status
 ```
 
+These HTTP compatibility URLs should return redirects to the HTTPS hostname, not direct application content.
+
 ## Live Service Notes
 
 - The Swift service binary is installed at `/opt/pummelchen-swift/bin/pummelchen-server`.

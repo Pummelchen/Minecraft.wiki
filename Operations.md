@@ -88,7 +88,7 @@ The main public URL is:
 https://pummelchen.91.99.176.243.nip.io
 ```
 
-HTTP access for that hostname redirects to HTTPS. Raw IP access on ports `80` and `7788` remains enabled for compatibility.
+HTTP access for the hostname, raw IP port `80`, and old port `7788` redirects to HTTPS. Application content should only be served over HTTPS.
 
 ## Logs
 

@@ -35,7 +35,7 @@ Primary website:
 https://pummelchen.91.99.176.243.nip.io
 ```
 
-Compatibility access remains available through:
+HTTP compatibility endpoints remain available only as redirects to HTTPS:
 
 ```text
 http://91.99.176.243

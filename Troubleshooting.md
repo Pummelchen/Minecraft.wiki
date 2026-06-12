@@ -25,6 +25,8 @@ curl http://91.99.176.243/
 curl http://91.99.176.243:7788/
 ```
 
+The HTTP checks should return `301 Moved Permanently` to the HTTPS hostname.
+
 If HTTPS fails, check the certificate and vhost:
 
 ```text
@@ -53,7 +55,6 @@ Check proxied API:
 ```text
 curl https://pummelchen.91.99.176.243.nip.io/api/v1/status
 curl http://127.0.0.1/api/v1/status
-curl http://91.99.176.243/api/v1/status
 ```
 
 ## Release Metadata Fails

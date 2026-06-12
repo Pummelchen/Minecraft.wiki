@@ -76,9 +76,9 @@ https://pummelchen.91.99.176.243.nip.io/api/v1/status
 https://pummelchen.91.99.176.243.nip.io/downloads/current-release.json
 http://91.99.176.243/
 http://91.99.176.243:7788/
-http://91.99.176.243/api/v1/status
-http://91.99.176.243/downloads/current-release.json
 ```
+
+The raw HTTP/IP URLs are redirect-only compatibility endpoints. They should not serve application content directly.
 
 ## Domain And TLS
 

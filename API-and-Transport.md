@@ -75,7 +75,7 @@ POST /api/v1/control/acks
 ## Transport Direction
 
 - Ordinary status and release metadata use HTTPS on the nip.io hostname.
-- Raw HTTP/IP access remains for compatibility and local checks.
+- Raw HTTP/IP access redirects to the HTTPS hostname. Local checks can still use `127.0.0.1`.
 - Large downloads are served by nginx.
 - Near realtime control should use HTTP/3 over QUIC where available.
 - HTTP polling remains the fallback for networks where UDP/QUIC is blocked.

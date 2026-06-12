@@ -20,13 +20,21 @@ nginx -t
 Public API:
 
 ```text
-curl http://91.99.176.243/api/v1/status
+curl https://pummelchen.91.99.176.243.nip.io/api/v1/status
 ```
 
 Downloads:
 
 ```text
-curl http://91.99.176.243/downloads/current-release.json
+curl https://pummelchen.91.99.176.243.nip.io/downloads/current-release.json
+```
+
+TLS:
+
+```text
+certbot certificates
+systemctl list-timers certbot.timer --no-pager
+certbot renew --dry-run
 ```
 
 ## Release Operations
@@ -74,12 +82,23 @@ It may include:
 - Live stats data.
 - Current release data.
 
+The main public URL is:
+
+```text
+https://pummelchen.91.99.176.243.nip.io
+```
+
+HTTP access for that hostname redirects to HTTPS. Raw IP access on ports `80` and `7788` remains enabled for compatibility.
+
 ## Logs
 
 Important logs:
 
 ```text
 journalctl -u pummelchen-swift-server.service
-/var/log/nginx/access.log
-/var/log/nginx/error.log
+/var/log/nginx/pummelchen_swift_access.log
+/var/log/nginx/pummelchen_swift_error.log
+/var/log/nginx/pummelchen_swift_ssl_access.log
+/var/log/nginx/pummelchen_swift_ssl_error.log
+/var/log/letsencrypt/letsencrypt.log
 ```

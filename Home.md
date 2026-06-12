@@ -27,14 +27,32 @@ The expected product flow is:
 - Provides a clean macOS client app for sync state, manual sync, release history, and repair workflows.
 - Keeps large downloads and public web traffic behind nginx while the Swift server owns application logic.
 
+## Live Access
+
+Primary website:
+
+```text
+https://pummelchen.91.99.176.243.nip.io
+```
+
+Compatibility access remains available through:
+
+```text
+http://91.99.176.243
+http://91.99.176.243:7788
+```
+
+The nip.io hostname is used because it resolves directly to the VPS IP without managing a separate DNS zone. `pummelchen.nip.io` by itself does not point to the VPS; the working hostname is `pummelchen.91.99.176.243.nip.io`.
+
 ## Current Platform Targets
 
 - Server: Debian 13 on x86-64.
 - Client: macOS 26 on Apple Silicon M1-M5.
-- Server app: Swift service with embedded DuckDB.
-- Client app: Swift macOS app/helper with embedded DuckDB.
+- Server app: Swift service with local DuckDB.
+- Client app: Swift macOS app/helper with local DuckDB.
 - Public edge: nginx.
-- Server-client communication: versioned HTTP APIs and HTTP/3 over QUIC for bidirectional control traffic.
+- Public TLS: Let's Encrypt certificate through certbot.
+- Server-client communication: versioned HTTPS APIs, with HTTP/3 over QUIC as the target for bidirectional control traffic and authenticated HTTPS polling as fallback.
 
 ## Wiki Map
 

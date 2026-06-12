@@ -7,7 +7,7 @@ Check nginx:
 ```text
 systemctl status nginx --no-pager
 nginx -t
-ss -lntup | grep -E ':(80|7788)\b'
+ss -lntup | grep -E ':(80|443|7788)\b'
 ```
 
 Check local page:
@@ -20,8 +20,17 @@ curl http://127.0.0.1:7788/
 Check public page:
 
 ```text
+curl https://pummelchen.91.99.176.243.nip.io/
 curl http://91.99.176.243/
 curl http://91.99.176.243:7788/
+```
+
+If HTTPS fails, check the certificate and vhost:
+
+```text
+certbot certificates
+openssl x509 -in /etc/letsencrypt/live/pummelchen.91.99.176.243.nip.io/fullchain.pem -noout -subject -issuer -dates
+nginx -T | grep -A80 'server_name pummelchen.91.99.176.243.nip.io'
 ```
 
 ## API Does Not Respond
@@ -42,6 +51,7 @@ curl http://127.0.0.1:8787/api/v1/status
 Check proxied API:
 
 ```text
+curl https://pummelchen.91.99.176.243.nip.io/api/v1/status
 curl http://127.0.0.1/api/v1/status
 curl http://91.99.176.243/api/v1/status
 ```
@@ -67,14 +77,14 @@ Run smoke check:
 Check manifest URL paths against static files:
 
 ```text
-curl http://91.99.176.243/downloads/current-release.json
-curl http://91.99.176.243/downloads/releases/<release-id>/client-sync-manifest.tsv
+curl https://pummelchen.91.99.176.243.nip.io/downloads/current-release.json
+curl https://pummelchen.91.99.176.243.nip.io/downloads/releases/<release-id>/client-sync-manifest.tsv
 ```
 
 Then test one file listed in the manifest:
 
 ```text
-curl -I http://91.99.176.243/downloads/releases/<release-id>/client-files/mods/<file>
+curl -I https://pummelchen.91.99.176.243.nip.io/downloads/releases/<release-id>/client-files/mods/<file>
 ```
 
 ## DuckDB Problems
@@ -86,3 +96,24 @@ ls -lh /opt/pummelchen-swift/runtime/data/pummelchen.duckdb
 ```
 
 If the service reports write failures, check file ownership and the systemd `ReadWritePaths` setting.
+
+## Certificate Renewal Problems
+
+Check certbot timer:
+
+```text
+systemctl status certbot.timer --no-pager
+systemctl list-timers certbot.timer --no-pager
+```
+
+Run a staging renewal test:
+
+```text
+certbot renew --dry-run
+```
+
+The renewal uses the webroot under:
+
+```text
+/opt/pummelchen-swift/runtime/site/public
+```

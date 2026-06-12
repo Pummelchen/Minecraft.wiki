@@ -1,6 +1,6 @@
 # API And Transport
 
-The server exposes versioned HTTP endpoints behind nginx.
+The server exposes versioned HTTPS endpoints behind nginx.
 
 ## Public Edge
 
@@ -11,6 +11,12 @@ nginx serves:
 /downloads/*
 /api/v1/*
 /h3/v1/control
+```
+
+Primary public origin:
+
+```text
+https://pummelchen.91.99.176.243.nip.io
 ```
 
 The Swift server listens locally:
@@ -68,7 +74,8 @@ POST /api/v1/control/acks
 
 ## Transport Direction
 
-- Ordinary status and release metadata can use HTTPS.
+- Ordinary status and release metadata use HTTPS on the nip.io hostname.
+- Raw HTTP/IP access remains for compatibility and local checks.
 - Large downloads are served by nginx.
 - Near realtime control should use HTTP/3 over QUIC where available.
 - HTTP polling remains the fallback for networks where UDP/QUIC is blocked.
@@ -80,3 +87,5 @@ POST /api/v1/control/acks
 - Tokens are required for writes.
 - Downloads are not accepted through control channels.
 - Control event payloads must remain small and safe to display.
+- API responses include no-store cache behavior.
+- Swift API responses include `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy` headers.

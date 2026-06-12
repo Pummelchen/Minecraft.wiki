@@ -102,5 +102,20 @@ curl http://127.0.0.1/api/v1/status
 Public:
 
 ```text
-curl http://91.99.176.243/api/v1/status
+curl https://pummelchen.91.99.176.243.nip.io/api/v1/status
 ```
+
+Compatibility:
+
+```text
+curl http://91.99.176.243/api/v1/status
+curl http://91.99.176.243:7788/api/v1/status
+```
+
+## Live Service Notes
+
+- The Swift service binary is installed at `/opt/pummelchen-swift/bin/pummelchen-server`.
+- The systemd service is `pummelchen-swift-server.service`.
+- The service starts the Minecraft NeoForge runtime when `PUMMELCHEN_MINECRAFT_AUTOSTART=true`.
+- RCON is intended to stay reachable only locally.
+- The public website and API are exposed by nginx, not directly by the Swift process.

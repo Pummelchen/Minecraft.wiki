@@ -65,12 +65,44 @@ systemctl is-active pummelchen-swift-server.service
 systemctl is-active nginx.service
 curl http://127.0.0.1:8787/api/v1/status
 curl http://127.0.0.1/api/v1/status
+curl https://pummelchen.91.99.176.243.nip.io/api/v1/status
 ```
 
 ## Public URLs
 
 ```text
+https://pummelchen.91.99.176.243.nip.io/
+https://pummelchen.91.99.176.243.nip.io/api/v1/status
+https://pummelchen.91.99.176.243.nip.io/downloads/current-release.json
 http://91.99.176.243/
+http://91.99.176.243:7788/
 http://91.99.176.243/api/v1/status
 http://91.99.176.243/downloads/current-release.json
 ```
+
+## Domain And TLS
+
+The live HTTPS hostname is:
+
+```text
+pummelchen.91.99.176.243.nip.io
+```
+
+The hostname resolves through nip.io to `91.99.176.243`. Do not use `pummelchen.nip.io` unless a real DNS record is added elsewhere; it does not resolve to the VPS.
+
+Certificate management:
+
+```text
+certbot certificates
+systemctl status certbot.timer --no-pager
+certbot renew --dry-run
+```
+
+The active certificate path is:
+
+```text
+/etc/letsencrypt/live/pummelchen.91.99.176.243.nip.io/fullchain.pem
+/etc/letsencrypt/live/pummelchen.91.99.176.243.nip.io/privkey.pem
+```
+
+The certificate currently expires on `2026-09-10` and is renewed by `certbot.timer`.

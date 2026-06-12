@@ -7,6 +7,8 @@ Internet
   |
   v
 nginx public edge
+  |-- HTTPS: pummelchen.91.99.176.243.nip.io
+  |-- compatibility HTTP/IP access
   |-- static website
   |-- release downloads
   |-- /api/v1/* proxy
@@ -49,6 +51,8 @@ Minecraft installation
 - Serves release downloads and large files.
 - Proxies API requests to the Swift server.
 - Provides access logs and cache headers.
+- Terminates the Let's Encrypt TLS certificate for the nip.io hostname.
+- Redirects the nip.io HTTP vhost to HTTPS.
 - Remains the public entrypoint.
 
 ### PummelchenServer
@@ -69,9 +73,17 @@ Minecraft installation
 - Receives control messages from the server.
 - Gives players a manual repair/sync path through the GUI.
 
+## Live Network Shape
+
+- Public HTTPS: `https://pummelchen.91.99.176.243.nip.io`
+- Public HTTP compatibility: `http://91.99.176.243` and `http://91.99.176.243:7788`
+- Public Minecraft: `91.99.176.243:25565`
+- Internal Swift API: `127.0.0.1:8787`
+- Internal RCON: local only
+
 ## Design Rules
 
-- DuckDB is embedded locally; it is not exposed directly over TCP.
+- DuckDB is local project state; it is not exposed directly over TCP.
 - Clients communicate with the server through versioned APIs.
 - Large downloads are served by nginx, not by the Swift server process.
 - The server binds to localhost by default.

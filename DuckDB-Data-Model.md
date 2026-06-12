@@ -52,7 +52,11 @@ The client database should contain:
 - Store SHA256 checksums for all managed files.
 - Keep client identity separate from player display names.
 - Avoid storing secrets in DuckDB.
+- Keep server DuckDB local to the VPS; clients communicate through authenticated APIs, not direct database access.
+- Keep client DuckDB local to the macOS app support directory; it is for local inventory and sync state.
 
 ## Backup Rule
 
 The live server DuckDB should be backed up before every release activation and before any destructive Minecraft world operation.
+
+Current live backup copies are stored under the repository `Live Backup` folder and should also exist on the VPS backup path used by operations.

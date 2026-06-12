@@ -46,6 +46,16 @@ Recommended Minecraft target:
 ~/Library/Application Support/minecraft
 ```
 
+## Server URL
+
+The client should prefer the HTTPS origin:
+
+```text
+https://pummelchen.91.99.176.243.nip.io
+```
+
+Raw IP HTTP endpoints remain available for compatibility and diagnostics, but the normal player-facing path should use HTTPS.
+
 ## Expected GUI
 
 The GUI should make these states obvious:
@@ -75,3 +85,4 @@ The client app should manage project defaults such as:
 - Validate checksum before promotion.
 - Quarantine unmanaged files when they conflict with the managed release.
 - Record every sync run in local DuckDB.
+- Report status and inventory only through authenticated server APIs.

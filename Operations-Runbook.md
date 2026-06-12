@@ -82,6 +82,23 @@ du -xhd1 /var/minecraft_mods/releases | sort -h | tail
 
 Keeps active release + 2 rollback releases. Each full release with ZIP+MRPack is large.
 
+## Tropical Worldgen Bias
+
+New worlds include `pummelchen-tropical-worldgen.zip`, a project datapack that overrides Terralith's Lithostitched overworld biome parameter list. It makes new terrain heavily favor bamboo jungles, jungle variants, tropical rainforest-style biomes, and nearby Terralith sakura valleys.
+
+Rebuild this datapack after updating Terralith:
+
+```bash
+unzip -p /var/minecraft_26.1.2/mods/Terralith_26.1_v2.6.1_Neoforge.jar \
+  data/minecraft/worldgen/multi_noise_biome_source_parameter_list/overworld.json \
+  > /tmp/pummelchen-terralith-overworld.json
+python3 scripts/build_tropical_worldgen_datapack.py \
+  --source-overworld-json /tmp/pummelchen-terralith-overworld.json
+bash scripts/validate_project.sh
+```
+
+This affects newly generated chunks and fresh worlds. Existing chunks keep their current biome layout.
+
 ## Check Server-Client Parity
 
 ```bash

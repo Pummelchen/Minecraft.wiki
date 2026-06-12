@@ -29,20 +29,13 @@ The expected product flow is:
 
 ## Live Access
 
-Primary website:
+Canonical website:
 
 ```text
 https://pummelchen.91.99.176.243.nip.io
 ```
 
-HTTP compatibility endpoints remain available only as redirects to HTTPS:
-
-```text
-http://91.99.176.243
-http://91.99.176.243:7788
-```
-
-The nip.io hostname is used because it resolves directly to the VPS IP without managing a separate DNS zone. `pummelchen.nip.io` by itself does not point to the VPS; the working hostname is `pummelchen.91.99.176.243.nip.io`.
+The nip.io hostname is used because it resolves directly to the VPS IP without managing a separate DNS zone. `pummelchen.nip.io` by itself does not point to the VPS; the working HTTPS hostname is `pummelchen.91.99.176.243.nip.io`.
 
 ## Current Platform Targets
 

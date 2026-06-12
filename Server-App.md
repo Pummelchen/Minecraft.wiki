@@ -99,20 +99,13 @@ Through nginx:
 curl http://127.0.0.1/api/v1/status
 ```
 
-Public:
+Canonical public endpoint:
 
 ```text
 curl https://pummelchen.91.99.176.243.nip.io/api/v1/status
 ```
 
-Compatibility:
-
-```text
-curl http://91.99.176.243/api/v1/status
-curl http://91.99.176.243:7788/api/v1/status
-```
-
-These HTTP compatibility URLs should return redirects to the HTTPS hostname, not direct application content.
+Raw HTTP/IP access should redirect to the HTTPS hostname, not serve direct application content.
 
 ## Live Service Notes
 

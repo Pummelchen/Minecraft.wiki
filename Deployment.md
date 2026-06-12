@@ -74,11 +74,9 @@ curl https://pummelchen.91.99.176.243.nip.io/api/v1/status
 https://pummelchen.91.99.176.243.nip.io/
 https://pummelchen.91.99.176.243.nip.io/api/v1/status
 https://pummelchen.91.99.176.243.nip.io/downloads/current-release.json
-http://91.99.176.243/
-http://91.99.176.243:7788/
 ```
 
-The raw HTTP/IP URLs are redirect-only compatibility endpoints. They should not serve application content directly.
+Raw HTTP/IP access is redirect-only. Application content is served from the HTTPS hostname.
 
 ## Domain And TLS
 

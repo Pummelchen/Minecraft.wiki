@@ -21,11 +21,9 @@ Check public page:
 
 ```text
 curl https://pummelchen.91.99.176.243.nip.io/
-curl http://91.99.176.243/
-curl http://91.99.176.243:7788/
 ```
 
-The HTTP checks should return `301 Moved Permanently` to the HTTPS hostname.
+Legacy HTTP/IP checks should return `301 Moved Permanently` to the HTTPS hostname.
 
 If HTTPS fails, check the certificate and vhost:
 

@@ -78,6 +78,16 @@ The client app should manage project defaults such as:
 - Required client config values.
 - Server entry in the Minecraft launcher profile or server list.
 
+## Managed Runtime
+
+The client app manages its own Java and NeoForge runtime requirements.
+
+- Java is installed under `~/Library/Application Support/Pummelchen/java`.
+- The current Apple Silicon runtime is Eclipse Temurin Java 25.0.3.
+- Corrupt or missing managed Java installs are removed and repaired during sync.
+- The Minecraft launcher profile is pointed at the managed Java executable.
+- The NeoForge client installer is bundled in the release manifest and re-run when the required loader version is missing.
+
 ## Sync Safety
 
 - Never partially overwrite a verified working file.

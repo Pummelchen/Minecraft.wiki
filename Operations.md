@@ -29,6 +29,18 @@ Downloads:
 curl https://pummelchen.91.99.176.243.nip.io/downloads/current-release.json
 ```
 
+NeoForge version feed:
+
+```text
+curl https://pummelchen.91.99.176.243.nip.io/api/v1/site/neoforge-version
+```
+
+The feed records the active loader version, the latest known NeoForge version for the Minecraft line, the Maven metadata URL, and the official NeoForged project URL:
+
+```text
+https://neoforged.net/
+```
+
 TLS:
 
 ```text

@@ -1,0 +1,77 @@
+# Client App
+
+The client app is a Swift macOS app for Apple Silicon players.
+
+Current package path:
+
+```text
+Client App/PummelchenClient
+```
+
+## Target Platform
+
+- macOS 26.
+- Apple Silicon M1-M5.
+- Private player group distribution.
+
+## Responsibilities
+
+- Display current sync status.
+- Show server release information.
+- Run manual sync on demand.
+- Run background sync through a helper.
+- Validate downloaded files by checksum.
+- Keep installed mod/resource/shader/config inventory in local DuckDB.
+- Show release history and diagnostics.
+- Receive server control messages.
+- Repair missing or mismatched files through the app UI.
+
+## Local State
+
+Recommended state root:
+
+```text
+~/Library/Application Support/Pummelchen
+```
+
+Recommended local database:
+
+```text
+~/Library/Application Support/Pummelchen/client.duckdb
+```
+
+Recommended Minecraft target:
+
+```text
+~/Library/Application Support/minecraft
+```
+
+## Expected GUI
+
+The GUI should make these states obvious:
+
+- Synced.
+- Sync available.
+- Sync running.
+- Checksum mismatch.
+- Repair required.
+- Server unreachable.
+- Client config defaults repaired.
+
+## Client Defaults
+
+The client app should manage project defaults such as:
+
+- Memory allocation.
+- Active shader selection.
+- Resource pack order.
+- Required client config values.
+- Server entry in the Minecraft launcher profile or server list.
+
+## Sync Safety
+
+- Never partially overwrite a verified working file.
+- Download into temporary files first.
+- Validate checksum before promotion.
+- Quarantine unmanaged files when they conflict with the managed release.
+- Record every sync run in local DuckDB.

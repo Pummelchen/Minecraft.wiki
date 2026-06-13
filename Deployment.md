@@ -61,6 +61,14 @@ The Swift server app owns release activation. An activated release updates:
 - Root download links for the macOS DMG, client ZIP, MRPack, and checksum sidecars.
 - The tested-updates JSON feed served by nginx.
 
+Every new `Pummelchen-Client-Installer.dmg` must pass the DMG headless live-soak gate before release activation. The required report is:
+
+```text
+Pummelchen-Client-Installer.dmg.headless-live-soak.json
+```
+
+The report must match the generated DMG SHA256 and prove that a clean install from the DMG repaired/installed Java, installed NeoForge, synced the client pack, logged into `91.99.176.243:25565`, stayed connected for at least 300 seconds, and produced zero crash reports or fatal log entries. The Swift release pipeline rejects the release if this report is missing or invalid.
+
 Build the Debian server binary on the VPS. Do not copy a macOS build to `/opt/pummelchen-swift/bin`.
 
 ## Start Service

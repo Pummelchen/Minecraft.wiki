@@ -78,6 +78,18 @@ pummelchen-server mod-update-scan \
 
 Use `--limit <n>` for a small smoke run. The production default throttle is 5 URLs per 10 seconds. Modrinth URLs use project metadata when possible. CurseForge URLs are stored and attempted, but challenge pages are recorded as blocked or unresolved rather than trusted as update data.
 
+## DMG Headless Live Soak
+
+After every new macOS DMG is created, run a clean headless client install test from that exact DMG. The test must verify Java repair/install, NeoForge install, client sync, login to the live Pummelchen Minecraft server, and at least 5 minutes connected without crashes.
+
+The release directory must include:
+
+```text
+Pummelchen-Client-Installer.dmg.headless-live-soak.json
+```
+
+The Swift release pipeline validates this report against the DMG SHA256 and records passed runs in `core.headless_client_runs`. A DMG release without this report must not be activated.
+
 ## Safe World Operations
 
 World operations must be explicit jobs.

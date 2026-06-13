@@ -13,7 +13,6 @@ nginx public edge
   |-- static website
   |-- release downloads
   |-- /api/v1/* proxy
-  |-- /h3/v1/control proxy
   |
   v
 PummelchenServer on 127.0.0.1:8787

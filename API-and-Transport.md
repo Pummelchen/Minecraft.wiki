@@ -10,7 +10,6 @@ nginx serves:
 /
 /downloads/*
 /api/v1/*
-/h3/v1/control
 ```
 
 Primary public origin:
@@ -45,7 +44,7 @@ Client health summary:
 GET /api/v1/clients/health
 ```
 
-Control channel info:
+Legacy control channel info:
 
 ```text
 GET /h3/v1/control
@@ -127,9 +126,11 @@ Supported WebTransport stream actions:
 
 ## Payload Rules
 
-- JSON payloads are bounded.
+- WebTransport control stream JSON payloads are bounded to 512 KiB.
+- Individual stored control event payloads are bounded to 16 KiB.
 - Client IDs are validated.
 - Tokens are required for writes.
+- QUIC datagrams are negotiated for WebTransport capability, but production control traffic uses authenticated streams and does not trust or echo datagram payloads.
 - Downloads are not accepted through control channels.
 - Control event payloads must remain small and safe to display.
 - API responses include no-store cache behavior.

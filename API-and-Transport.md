@@ -51,6 +51,12 @@ Control channel info:
 GET /h3/v1/control
 ```
 
+WebTransport readiness:
+
+```text
+GET /api/v1/transport/webtransport/preflight
+```
+
 ## Client Write Endpoints
 
 Client write endpoints require authentication.
@@ -72,12 +78,26 @@ GET  /api/v1/control/events
 POST /api/v1/control/acks
 ```
 
+## WebTransport Target
+
+The production target for near-realtime client/server control is WebTransport over HTTP/3/QUIC using the `webtransport-h3` Extended CONNECT protocol. The shared Swift contract tracks draft `draft-ietf-webtrans-http3-15`.
+
+The live edge is allowed to retire the current control APIs only after `/api/v1/transport/webtransport/preflight` reports `ready = true`. That requires:
+
+- `SETTINGS_WT_ENABLED > 0`
+- `SETTINGS_ENABLE_CONNECT_PROTOCOL = 1`
+- `SETTINGS_H3_DATAGRAM = 1`
+- QUIC `max_datagram_frame_size > 0`
+- QUIC `reset_stream_at`
+
+nginx remains the public HTTPS, HTTP/3, and static download edge. Current nginx HTTP/3 support does not expose WebTransport session forwarding primitives to the Swift app, so the existing authenticated control API remains active until a real Swift-owned or nginx-supported WebTransport session path exists.
+
 ## Transport Direction
 
 - Ordinary status and release metadata use HTTPS on the nip.io hostname.
 - Raw HTTP/IP access redirects to the HTTPS hostname. Local checks can still use `127.0.0.1`.
 - Large downloads are served by nginx.
-- Near realtime control should use HTTP/3 over QUIC where available.
+- Near realtime control should use WebTransport over HTTP/3/QUIC once the preflight gate is green.
 - HTTP polling remains the fallback for networks where UDP/QUIC is blocked.
 
 ## Payload Rules

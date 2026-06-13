@@ -45,7 +45,7 @@ The nip.io hostname is used because it resolves directly to the VPS IP without m
 - Client app: Swift macOS app/helper with local DuckDB.
 - Public edge: nginx.
 - Public TLS: Let's Encrypt certificate through certbot.
-- Server-client communication: versioned HTTPS APIs, with HTTP/3 over QUIC as the target for bidirectional control traffic and authenticated HTTPS polling as fallback.
+- Server-client communication: versioned HTTPS APIs today, with WebTransport over HTTP/3/QUIC as the production target once the live preflight proves the edge can carry real WebTransport sessions.
 
 ## Wiki Map
 

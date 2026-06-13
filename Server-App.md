@@ -22,7 +22,7 @@ The server app is responsible for:
 - Current release metadata.
 - Client registration and heartbeat intake.
 - Client inventory and diagnostics intake.
-- Dedicated WebTransport control sessions on UDP `7443`.
+- Dedicated WebTransport control sessions on UDP `443`.
 - Control event creation, polling, and acknowledgement.
 - Release validation.
 - Safe Minecraft server operation jobs.
@@ -39,7 +39,7 @@ nginx exposes the public routes and proxies application endpoints to this local 
 The WebTransport endpoint is owned directly by the Swift service and is not proxied by nginx:
 
 ```text
-0.0.0.0:7443 -> /webtransport/v1/control
+0.0.0.0:443/udp -> /webtransport/v1/control
 ```
 
 ## Useful Commands
@@ -59,7 +59,7 @@ pummelchen-server serve \
   --port 8787 \
   --webtransport-bind-host 0.0.0.0 \
   --webtransport-host pummelchen.91.99.176.243.nip.io \
-  --webtransport-port 7443 \
+  --webtransport-port 443 \
   --webtransport-path /webtransport/v1/control
 ```
 

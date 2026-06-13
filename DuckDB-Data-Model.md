@@ -40,8 +40,26 @@ The client database should contain:
 - Sync run history.
 - Checksum failures.
 - Defaults inspection results.
+- nginx and WebTransport endpoint health history.
+- Manifest audit summaries for each sync run.
 - Server notices.
 - Client health reports queued for upload.
+
+The client schema is owned by the macOS app and records applied versions in `client_schema_migrations`.
+Current production schema version: `2`.
+
+Core client tables:
+
+- `client_state`: latest local values such as sync state, release IDs, last check, manifest counts, and last network protocol.
+- `release_history`: releases seen and installed by the client.
+- `sync_runs`: one row per status check or sync run.
+- `sync_events`: bounded run-level diagnostics.
+- `installed_files`: current verified inventory keyed by managed section and file name.
+- `client_defaults`: current status of memory, Java, shader, resource-pack, server-entry, and config defaults.
+- `endpoint_status`: rolling nginx and WebTransport health/latency history.
+- `manifest_audits`: rolling manifest verification summary per sync.
+
+The app keeps high-churn history bounded so the database stays small and predictable for normal players.
 
 ## Modeling Guidelines
 

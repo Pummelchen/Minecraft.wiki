@@ -41,6 +41,8 @@ Recommended local database:
 ~/Library/Application Support/Pummelchen/client.duckdb
 ```
 
+The DMG bundles the DuckDB executable inside the app bundle. Players do not need Homebrew or a separate DuckDB install for local sync history, endpoint status, defaults health, manifest audit, or inventory tracking.
+
 Recommended Minecraft target:
 
 ```text
@@ -111,7 +113,7 @@ The client app manages its own Java and NeoForge runtime requirements.
 - Download into temporary files first.
 - Validate checksum before promotion.
 - Quarantine unmanaged files when they conflict with the managed release.
-- Record every sync run in local DuckDB.
+- Record every sync run, manifest audit, endpoint health sample, defaults-health row, and verified inventory row in local DuckDB.
 - Report status and inventory only through authenticated WebTransport.
 
 ## Repair Behavior

@@ -28,6 +28,16 @@ The server database should contain:
 
 The server Swift app serializes in-process DuckDB access through the shared database wrapper and retries transient file-lock conflicts. This keeps live stats, release events, world reset records, and client report ingestion on one predictable database path.
 
+### Mod Update Discovery
+
+The server app stores mod repository pages and update scan results directly in DuckDB:
+
+- `core.mod_sources`: one active row per mod/source URL. A mod can have multiple rows when it exists on Modrinth, CurseForge, or another trusted source.
+- `core.mod_update_scans`: one row per scan run, including checked URL count, candidate count, unresolved count, and scan status.
+- `core.mod_update_scan_results`: one row per URL check, including provider, installed version, latest detected version, latest URL, status, and details.
+
+The scanner walks source URLs at a controlled rate, currently 5 URLs per 10 seconds by default. Modrinth is checked through its public API where possible. CurseForge and other web pages are fetched with normal HTTP requests and recorded as `blocked` or `unresolved` if an anti-bot page, missing metadata, or unsupported markup prevents reliable parsing.
+
 ## Client DuckDB
 
 Recommended location:

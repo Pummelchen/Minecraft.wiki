@@ -63,6 +63,21 @@ Every release should have:
 - Modpack checksum.
 - Release notes.
 
+## Mod Update Checks
+
+The server app can walk the stored mod source URLs and record update candidates in DuckDB:
+
+```text
+pummelchen-server mod-update-scan \
+  --project-root /opt/pummelchen-swift/runtime \
+  --duckdb /opt/pummelchen-swift/runtime/data/pummelchen.duckdb \
+  --seed-from-tested-updates true \
+  --max-urls-per-window 5 \
+  --window-seconds 10
+```
+
+Use `--limit <n>` for a small smoke run. The production default throttle is 5 URLs per 10 seconds. Modrinth URLs use project metadata when possible. CurseForge URLs are stored and attempted, but challenge pages are recorded as blocked or unresolved rather than trusted as update data.
+
 ## Safe World Operations
 
 World operations must be explicit jobs.

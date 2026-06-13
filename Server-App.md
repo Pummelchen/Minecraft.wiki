@@ -50,6 +50,21 @@ Smoke check:
 pummelchen-server smoke --project-root /opt/pummelchen-swift/runtime
 ```
 
+Seed and scan mod source URLs:
+
+```text
+pummelchen-server mod-update-scan \
+  --project-root /opt/pummelchen-swift/runtime \
+  --duckdb /opt/pummelchen-swift/runtime/data/pummelchen.duckdb \
+  --minecraft-version 26.1.2 \
+  --loader neoforge \
+  --seed-from-tested-updates true \
+  --max-urls-per-window 5 \
+  --window-seconds 10
+```
+
+The scanner stores mod source URLs in DuckDB, supports multiple URLs per mod, and records each result before any update is considered for validation.
+
 Run API server:
 
 ```text

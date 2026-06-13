@@ -41,7 +41,7 @@ Recommended local database:
 ~/Library/Application Support/Pummelchen/client.duckdb
 ```
 
-The DMG bundles the DuckDB executable inside the app bundle. Players do not need Homebrew or a separate DuckDB install for local sync history, endpoint status, defaults health, manifest audit, or inventory tracking.
+The DMG embeds `libduckdb.dylib` inside the app bundle and the Swift client calls DuckDB in-process through the C API. Players do not need Homebrew or a separate DuckDB install for local sync history, endpoint status, defaults health, manifest audit, or inventory tracking.
 
 Recommended Minecraft target:
 

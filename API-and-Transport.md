@@ -80,9 +80,21 @@ POST /api/v1/control/acks
 
 ## WebTransport Target
 
-The production target for near-realtime client/server control is WebTransport over HTTP/3/QUIC using the `webtransport-h3` Extended CONNECT protocol. The shared Swift contract tracks draft `draft-ietf-webtrans-http3-15`.
+The production target for near-realtime client/server control is WebTransport over HTTP/3/QUIC using the `webtransport-h3` Extended CONNECT protocol. The shared Swift contract tracks draft `draft-ietf-webtrans-http3-15`, the latest active IETF working group draft checked for this project.
 
-The live edge is allowed to retire the current control APIs only after `/api/v1/transport/webtransport/preflight` reports `ready = true`. That requires:
+The selected deployment is option 2: WebTransport is kept away from nginx. nginx keeps serving the website, normal HTTPS APIs, and release downloads. The Swift server app owns the WebTransport control endpoint on its own UDP port:
+
+```text
+https://pummelchen.91.99.176.243.nip.io:7443/webtransport/v1/control
+```
+
+Clients discover that endpoint through:
+
+```text
+GET /api/v1/transport/webtransport/preflight
+```
+
+The live system is allowed to retire the current control APIs only after preflight reports `ready = true`. That requires:
 
 - `SETTINGS_WT_ENABLED > 0`
 - `SETTINGS_ENABLE_CONNECT_PROTOCOL = 1`
@@ -90,14 +102,14 @@ The live edge is allowed to retire the current control APIs only after `/api/v1/
 - QUIC `max_datagram_frame_size > 0`
 - QUIC `reset_stream_at`
 
-nginx remains the public HTTPS, HTTP/3, and static download edge. Current nginx HTTP/3 support does not expose WebTransport session forwarding primitives to the Swift app, so the existing authenticated control API remains active until a real Swift-owned or nginx-supported WebTransport session path exists.
+The preflight payload must include `uses_nginx = false`. Current nginx HTTP/3 support does not expose WebTransport session forwarding primitives to the Swift app, so the existing authenticated control API remains active until the Swift-owned WebTransport session path exists and passes tests.
 
 ## Transport Direction
 
 - Ordinary status and release metadata use HTTPS on the nip.io hostname.
 - Raw HTTP/IP access redirects to the HTTPS hostname. Local checks can still use `127.0.0.1`.
 - Large downloads are served by nginx.
-- Near realtime control should use WebTransport over HTTP/3/QUIC once the preflight gate is green.
+- Near realtime control should use the Swift-owned WebTransport endpoint on UDP `7443` once the preflight gate is green.
 - HTTP polling remains the fallback for networks where UDP/QUIC is blocked.
 
 ## Payload Rules

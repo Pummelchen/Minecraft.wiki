@@ -70,12 +70,12 @@ Pummelchen-Client-Installer.dmg.headless-live-soak.json
 Generate the report with the Swift runner:
 
 ```text
-pummelchen-headless-soak --dmg <Pummelchen-Client-Installer.dmg> --release-id <release_id> --server-address 91.99.176.243:25565 --headless-command '<blocking headless Minecraft launch command>'
+pummelchen-headless-soak --dmg <Pummelchen-Client-Installer.dmg> --release-id <release_id> --server-address 91.99.176.243:25565
 ```
 
-The runner mounts the DMG, copies the app into an isolated work directory, runs the bundled sync helper, verifies managed Java and NeoForge, launches the headless client, scans logs/crash reports, and writes the release-gate report beside the DMG.
+The runner mounts the DMG, copies the app into an isolated work directory, runs the bundled sync helper, verifies managed Java and NeoForge, prepares HeadlessMC plus HMC-Specifics, launches NeoForge with `--quickPlayMultiplayer`, scans logs/crash reports, and writes the release-gate report beside the DMG. HeadlessMC account/cache state persists in `~/Library/Application Support/Pummelchen/headlessmc`; the Minecraft game directory remains fresh for each soak. `--headless-command` remains available only as an override.
 
-For production DMG builds, set `PUMMELCHEN_RELEASE_ID`, `PUMMELCHEN_HEADLESS_COMMAND`, and `PUMMELCHEN_REQUIRE_HEADLESS_SOAK=true` so the build script runs this gate automatically and fails if it is not configured.
+For production DMG builds, set `PUMMELCHEN_RELEASE_ID` and `PUMMELCHEN_REQUIRE_HEADLESS_SOAK=true` so the build script runs this gate automatically and fails if it is not configured.
 
 The report must match the generated DMG SHA256 and prove that a clean install from the DMG repaired/installed Java, installed NeoForge, synced the client pack, logged into `91.99.176.243:25565`, stayed connected for at least 300 seconds, and produced zero crash reports or fatal log entries. The Swift release pipeline rejects the release if this report is missing or invalid.
 

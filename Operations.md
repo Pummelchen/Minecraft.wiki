@@ -88,6 +88,16 @@ The release directory must include:
 Pummelchen-Client-Installer.dmg.headless-live-soak.json
 ```
 
+Use the Swift runner to produce it:
+
+```text
+pummelchen-headless-soak --dmg <Pummelchen-Client-Installer.dmg> --release-id <release_id> --server-address 91.99.176.243:25565 --headless-command '<blocking headless Minecraft launch command>'
+```
+
+The command receives `PUMMELCHEN_SOAK_MINECRAFT_DIR`, `PUMMELCHEN_SOAK_HOME`, `PUMMELCHEN_SOAK_JAVA`, `PUMMELCHEN_SOAK_SERVER_ADDRESS`, and `PUMMELCHEN_SOAK_DURATION_SECONDS`. It must start a real headless Minecraft client from the isolated synced directory and block for the full soak duration.
+
+The DMG build script invokes the runner automatically when `PUMMELCHEN_RELEASE_ID` and `PUMMELCHEN_HEADLESS_COMMAND` are set. Production DMG builds should also set `PUMMELCHEN_REQUIRE_HEADLESS_SOAK=true` so the build fails if the headless soak is not configured.
+
 The Swift release pipeline validates this report against the DMG SHA256 and records passed runs in `core.headless_client_runs`. A DMG release without this report must not be activated.
 
 ## Safe World Operations

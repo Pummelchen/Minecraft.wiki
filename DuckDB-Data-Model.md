@@ -2,6 +2,8 @@
 
 DuckDB is the project state engine on both server and client.
 
+Both Swift apps use DuckDB through `libduckdb` and the shared `PummelchenCore` C API wrapper. Runtime code should not shell out to the DuckDB command-line client for normal database reads, writes, migrations, health checks, client status intake, release state, world reset records, or Parquet exports.
+
 ## Server DuckDB
 
 Recommended location:
@@ -23,6 +25,8 @@ The server database should contain:
 - Client inventory reports.
 - Control events and acknowledgements.
 - Audit log entries.
+
+The server Swift app serializes in-process DuckDB access through the shared database wrapper and retries transient file-lock conflicts. This keeps live stats, release events, world reset records, and client report ingestion on one predictable database path.
 
 ## Client DuckDB
 

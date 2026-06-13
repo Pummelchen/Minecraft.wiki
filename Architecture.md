@@ -22,6 +22,12 @@ PummelchenServer on 127.0.0.1:8787
   |-- client status state
   |-- control events
   |-- world/reset/release jobs
+
+PummelchenServer WebTransport on UDP 7443
+  |-- HTTP/3 Extended CONNECT
+  |-- WebTransport bidirectional control streams
+  |-- QUIC datagram support
+  |-- not proxied through nginx
 ```
 
 ```text
@@ -59,6 +65,7 @@ Minecraft installation
 
 - Owns authoritative project state in DuckDB.
 - Exposes versioned APIs.
+- Owns the dedicated WebTransport endpoint on UDP `7443`.
 - Receives client status and inventory reports.
 - Creates and validates release metadata.
 - Emits table-ready website data.
@@ -71,6 +78,7 @@ Minecraft installation
 - Validates checksums before replacing files.
 - Tracks local inventory in DuckDB.
 - Receives control messages from the server.
+- Uses WebTransport for near-realtime control and client reports when preflight is ready.
 - Gives players a manual repair/sync path through the GUI.
 
 ## Live Network Shape
@@ -79,12 +87,13 @@ Minecraft installation
 - Public HTTP compatibility redirects only; canonical access is HTTPS.
 - Public Minecraft: `91.99.176.243:25565`
 - Internal Swift API: `127.0.0.1:8787`
+- Swift WebTransport: `pummelchen.91.99.176.243.nip.io:7443`
 - Internal RCON: local only
 
 ## Design Rules
 
 - DuckDB is local project state; it is not exposed directly over TCP.
-- Clients communicate with the server through versioned APIs.
+- Clients communicate with the server through WebTransport for control/report traffic and versioned HTTPS APIs for metadata fallback.
 - Large downloads are served by nginx, not by the Swift server process.
 - The server binds to localhost by default.
 - All release artifacts must be checksummed.

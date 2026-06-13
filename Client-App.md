@@ -23,7 +23,7 @@ Client App/PummelchenClient
 - Validate downloaded files by checksum.
 - Keep installed mod/resource/shader/config inventory in local DuckDB.
 - Show release history and diagnostics.
-- Receive server control messages.
+- Receive server control messages over WebTransport.
 - Repair missing or mismatched files through the app UI.
 - Retry transient network failures without requiring player action.
 
@@ -56,6 +56,22 @@ https://pummelchen.91.99.176.243.nip.io
 ```
 
 Raw IP HTTP endpoints remain available for compatibility and diagnostics, but the normal player-facing path should use HTTPS.
+
+## WebTransport Control
+
+The client discovers the dedicated WebTransport endpoint through:
+
+```text
+GET /api/v1/transport/webtransport/preflight
+```
+
+When preflight reports `ready = true`, the client opens:
+
+```text
+https://pummelchen.91.99.176.243.nip.io:7443/webtransport/v1/control
+```
+
+The WebTransport channel carries control events, acknowledgements, sync run reports, inventory uploads, defaults reports, diagnostics, and status/heartbeat messages. Large release downloads still come from nginx and are verified by SHA-256.
 
 ## Expected GUI
 
@@ -96,7 +112,7 @@ The client app manages its own Java and NeoForge runtime requirements.
 - Validate checksum before promotion.
 - Quarantine unmanaged files when they conflict with the managed release.
 - Record every sync run in local DuckDB.
-- Report status and inventory only through authenticated server APIs.
+- Report status and inventory only through authenticated WebTransport or HTTPS server APIs.
 
 ## Repair Behavior
 

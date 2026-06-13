@@ -45,7 +45,7 @@ The nip.io hostname is used because it resolves directly to the VPS IP without m
 - Client app: Swift macOS app/helper with local DuckDB.
 - Public edge: nginx.
 - Public TLS: Let's Encrypt certificate through certbot.
-- Server-client communication: versioned HTTPS APIs today, with Swift-owned WebTransport over HTTP/3/QUIC on dedicated UDP port `7443` as the production target once live preflight proves the endpoint is ready.
+- Server-client communication: Swift-owned WebTransport over HTTP/3/QUIC on dedicated UDP port `7443` for near-realtime control, with HTTPS APIs and nginx downloads for public metadata and large files.
 
 ## Wiki Map
 

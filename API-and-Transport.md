@@ -78,9 +78,9 @@ GET  /api/v1/control/events
 POST /api/v1/control/acks
 ```
 
-## WebTransport Target
+## WebTransport Control Plane
 
-The production target for near-realtime client/server control is WebTransport over HTTP/3/QUIC using the `webtransport-h3` Extended CONNECT protocol. The shared Swift contract tracks draft `draft-ietf-webtrans-http3-15`, the latest active IETF working group draft checked for this project.
+The production near-realtime client/server control plane is WebTransport over HTTP/3/QUIC using the `webtransport-h3` Extended CONNECT protocol. The shared Swift contract tracks draft `draft-ietf-webtrans-http3-15`, the latest active IETF working group draft checked for this project.
 
 The selected deployment is option 2: WebTransport is kept away from nginx. nginx keeps serving the website, normal HTTPS APIs, and release downloads. The Swift server app owns the WebTransport control endpoint on its own UDP port:
 
@@ -94,7 +94,7 @@ Clients discover that endpoint through:
 GET /api/v1/transport/webtransport/preflight
 ```
 
-The live system is allowed to retire the current control APIs only after preflight reports `ready = true`. That requires:
+The preflight endpoint reports whether the Swift-owned session engine is live. A ready endpoint requires:
 
 - `SETTINGS_WT_ENABLED > 0`
 - `SETTINGS_ENABLE_CONNECT_PROTOCOL = 1`
@@ -102,15 +102,27 @@ The live system is allowed to retire the current control APIs only after preflig
 - QUIC `max_datagram_frame_size > 0`
 - QUIC `reset_stream_at`
 
-The preflight payload must include `uses_nginx = false`. Current nginx HTTP/3 support does not expose WebTransport session forwarding primitives to the Swift app, so the existing authenticated control API remains active until the Swift-owned WebTransport session path exists and passes tests.
+The preflight payload must include `uses_nginx = false`. Current nginx HTTP/3 support does not expose WebTransport session forwarding primitives to the Swift app.
+
+Supported WebTransport stream actions:
+
+- `fetch_events`
+- `ack_event`
+- `register_client`
+- `status_report`
+- `sync_run_report`
+- `heartbeat_report`
+- `inventory_upload`
+- `diagnostics_upload`
+- `defaults_events_upload`
 
 ## Transport Direction
 
 - Ordinary status and release metadata use HTTPS on the nip.io hostname.
 - Raw HTTP/IP access redirects to the HTTPS hostname. Local checks can still use `127.0.0.1`.
 - Large downloads are served by nginx.
-- Near realtime control should use the Swift-owned WebTransport endpoint on UDP `7443` once the preflight gate is green.
-- HTTP polling remains the fallback for networks where UDP/QUIC is blocked.
+- Near realtime control uses the Swift-owned WebTransport endpoint on UDP `7443` when preflight is green.
+- HTTP polling remains an authenticated operational fallback for networks where UDP/QUIC is blocked.
 
 ## Payload Rules
 

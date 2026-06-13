@@ -8,6 +8,7 @@ Internet
   v
 nginx public edge
   |-- HTTPS: pummelchen.91.99.176.243.nip.io
+  |-- TCP 443
   |-- HTTP/IP redirect-only compatibility access
   |-- static website
   |-- release downloads
@@ -23,10 +24,11 @@ PummelchenServer on 127.0.0.1:8787
   |-- control events
   |-- world/reset/release jobs
 
-PummelchenServer WebTransport on UDP 7443
+PummelchenServer WebTransport on UDP 443
   |-- HTTP/3 Extended CONNECT
   |-- WebTransport bidirectional control streams
   |-- QUIC datagram support
+  |-- public key pin advertised by HTTPS preflight
   |-- not proxied through nginx
 ```
 
@@ -65,7 +67,7 @@ Minecraft installation
 
 - Owns authoritative project state in DuckDB.
 - Exposes versioned APIs.
-- Owns the dedicated WebTransport endpoint on UDP `7443`.
+- Owns the dedicated WebTransport endpoint on UDP `443`.
 - Receives client status and inventory reports.
 - Creates and validates release metadata.
 - Emits table-ready website data.
@@ -87,13 +89,13 @@ Minecraft installation
 - Public HTTP compatibility redirects only; canonical access is HTTPS.
 - Public Minecraft: `91.99.176.243:25565`
 - Internal Swift API: `127.0.0.1:8787`
-- Swift WebTransport: `pummelchen.91.99.176.243.nip.io:7443`
+- Swift WebTransport: `pummelchen.91.99.176.243.nip.io:443` over UDP
 - Internal RCON: local only
 
 ## Design Rules
 
 - DuckDB is local project state; it is not exposed directly over TCP.
-- Clients communicate with the server through WebTransport for control/report traffic and versioned HTTPS APIs for metadata fallback.
+- Clients communicate with the server through WebTransport for control/report traffic and current release metadata. The GUI reports a visible degraded/cannot-connect state if WebTransport is unavailable.
 - Large downloads are served by nginx, not by the Swift server process.
 - The server binds to localhost by default.
 - All release artifacts must be checksummed.

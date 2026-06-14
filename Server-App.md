@@ -5,13 +5,13 @@ The server app is a Swift service for Debian 13 x86-64.
 Current package path:
 
 ```text
-Server App/PummelchenServer
+Server App/MCPummelchenModServer
 ```
 
 The service binary is:
 
 ```text
-pummelchen-server
+MCPummelchenModServer
 ```
 
 ## Runtime Role
@@ -47,13 +47,13 @@ The WebTransport endpoint is owned directly by the Swift service and is not prox
 Smoke check:
 
 ```text
-pummelchen-server smoke --project-root /opt/pummelchen-swift/runtime
+MCPummelchenModServer smoke --project-root /opt/pummelchen-swift/runtime
 ```
 
 Seed and scan mod source URLs:
 
 ```text
-pummelchen-server mod-update-scan \
+MCPummelchenModServer mod-update-scan \
   --project-root /opt/pummelchen-swift/runtime \
   --duckdb /opt/pummelchen-swift/runtime/data/pummelchen.duckdb \
   --minecraft-version 26.1.2 \
@@ -68,7 +68,7 @@ The scanner stores mod source URLs in DuckDB, supports multiple URLs per mod, an
 Run API server:
 
 ```text
-pummelchen-server serve \
+MCPummelchenModServer serve \
   --project-root /opt/pummelchen-swift/runtime \
   --host 127.0.0.1 \
   --port 8787 \
@@ -83,7 +83,7 @@ pummelchen-server serve \
 Recommended service name:
 
 ```text
-pummelchen-swift-server.service
+MCPummelchenModServer.service
 ```
 
 Recommended service constraints:
@@ -135,8 +135,8 @@ Raw HTTP/IP access should redirect to the HTTPS hostname, not serve direct appli
 
 ## Live Service Notes
 
-- The Swift service binary is installed at `/opt/pummelchen-swift/bin/pummelchen-server`.
-- The systemd service is `pummelchen-swift-server.service`.
+- The Swift service binary is installed at `/opt/pummelchen-swift/bin/MCPummelchenModServer`.
+- The systemd service is `MCPummelchenModServer.service`.
 - The service starts the Minecraft NeoForge runtime when `PUMMELCHEN_MINECRAFT_AUTOSTART=true`.
 - The service starts the Swift WebTransport session engine during `serve`.
 - RCON is intended to stay reachable only locally.

@@ -15,7 +15,7 @@ nginx public edge
   |-- /api/v1/* proxy
   |
   v
-PummelchenServer on 127.0.0.1:8787
+MCPummelchenModServer on 127.0.0.1:8787
   |-- authoritative DuckDB
   |-- release state
   |-- mod validation state
@@ -23,7 +23,7 @@ PummelchenServer on 127.0.0.1:8787
   |-- control events
   |-- world/reset/release jobs
 
-PummelchenServer WebTransport on UDP 443
+MCPummelchenModServer WebTransport on UDP 443
   |-- HTTP/3 Extended CONNECT
   |-- WebTransport bidirectional control streams
   |-- QUIC datagram support
@@ -62,7 +62,7 @@ Minecraft installation
 - Redirects the nip.io HTTP vhost to HTTPS.
 - Remains the public entrypoint.
 
-### PummelchenServer
+### MCPummelchenModServer
 
 - Owns authoritative project state in DuckDB.
 - Exposes versioned APIs.

@@ -33,22 +33,22 @@ On Debian 13:
 
 ```text
 swift build -c release \
-  --package-path "/opt/pummelchen-swift/Server App/PummelchenServer" \
-  --product pummelchen-server
+  --package-path "/opt/pummelchen-swift/Server App/MCPummelchenModServer" \
+  --product MCPummelchenModServer
 ```
 
 Install binary:
 
 ```text
 install -m 0755 \
-  "/opt/pummelchen-swift/Server App/PummelchenServer/.build/release/pummelchen-server" \
-  /opt/pummelchen-swift/bin/pummelchen-server
+  "/opt/pummelchen-swift/Server App/MCPummelchenModServer/.build/release/MCPummelchenModServer" \
+  /opt/pummelchen-swift/bin/MCPummelchenModServer
 ```
 
 ## Smoke Test
 
 ```text
-/opt/pummelchen-swift/bin/pummelchen-server smoke \
+/opt/pummelchen-swift/bin/MCPummelchenModServer smoke \
   --project-root /opt/pummelchen-swift/runtime
 ```
 
@@ -86,13 +86,13 @@ Build the Debian server binary on the VPS. Do not copy a macOS build to `/opt/pu
 ## Start Service
 
 ```text
-systemctl enable --now pummelchen-swift-server.service
+systemctl enable --now MCPummelchenModServer.service
 ```
 
 ## Verify
 
 ```text
-systemctl is-active pummelchen-swift-server.service
+systemctl is-active MCPummelchenModServer.service
 systemctl is-active nginx.service
 curl http://127.0.0.1:8787/api/v1/status
 curl http://127.0.0.1/api/v1/status

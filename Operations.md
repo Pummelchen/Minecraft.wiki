@@ -7,7 +7,7 @@ This page describes day-to-day administration for the Swift/DuckDB system.
 Server service:
 
 ```text
-systemctl status pummelchen-swift-server.service --no-pager
+systemctl status MCPummelchenModServer.service --no-pager
 ```
 
 nginx:
@@ -68,7 +68,7 @@ Every release should have:
 The server app can walk the stored mod source URLs and record update candidates in DuckDB:
 
 ```text
-pummelchen-server mod-update-scan \
+MCPummelchenModServer mod-update-scan \
   --project-root /opt/pummelchen-swift/runtime \
   --duckdb /opt/pummelchen-swift/runtime/data/pummelchen.duckdb \
   --seed-from-tested-updates true \
@@ -144,7 +144,7 @@ HTTP access for the hostname, raw IP port `80`, and old port `7788` redirects to
 Important logs:
 
 ```text
-journalctl -u pummelchen-swift-server.service
+journalctl -u MCPummelchenModServer.service
 /var/log/nginx/pummelchen_swift_access.log
 /var/log/nginx/pummelchen_swift_error.log
 /var/log/nginx/pummelchen_swift_ssl_access.log

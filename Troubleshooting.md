@@ -38,8 +38,8 @@ nginx -T | grep -A80 'server_name pummelchen.91.99.176.243.nip.io'
 Check service:
 
 ```text
-systemctl status pummelchen-swift-server.service --no-pager
-journalctl -u pummelchen-swift-server.service --no-pager -n 100
+systemctl status MCPummelchenModServer.service --no-pager
+journalctl -u MCPummelchenModServer.service --no-pager -n 100
 ```
 
 Check direct API:
@@ -67,7 +67,7 @@ test -f /opt/pummelchen-swift/runtime/site/public/downloads/releases/<release-id
 Run smoke check:
 
 ```text
-/opt/pummelchen-swift/bin/pummelchen-server smoke \
+/opt/pummelchen-swift/bin/MCPummelchenModServer smoke \
   --project-root /opt/pummelchen-swift/runtime
 ```
 

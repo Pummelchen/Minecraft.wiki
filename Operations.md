@@ -80,7 +80,7 @@ Use `--limit <n>` for a small smoke run. The production default throttle is 5 UR
 
 ## DMG Headless Live Soak
 
-After every new macOS DMG is created, run a clean headless client install test from that exact DMG. The test must verify Java repair/install, NeoForge install, client sync, login to the live Pummelchen Minecraft server, and at least 5 minutes connected without crashes.
+After every new macOS DMG is created, run a clean headless client install test from that exact DMG. The test must verify Java repair/install, NeoForge install, client sync, first-player defaults, login to the live Pummelchen Minecraft server, and at least 5 minutes connected without crashes.
 
 The release directory must include:
 
@@ -94,11 +94,11 @@ Use the Swift runner to produce it:
 pummelchen-headless-soak --dmg <Pummelchen-Client-Installer.dmg> --release-id <release_id> --server-address 91.99.176.243:25565
 ```
 
-By default, the runner prepares HeadlessMC plus HMC-Specifics, starts NeoForge from the isolated synced directory, quick-joins the live server, and blocks for the full soak duration. HeadlessMC account/cache state persists in `~/Library/Application Support/Pummelchen/headlessmc`; the Minecraft game directory remains fresh for each soak. The optional `--headless-command` override receives `PUMMELCHEN_SOAK_MINECRAFT_DIR`, `PUMMELCHEN_SOAK_HOME`, `PUMMELCHEN_SOAK_JAVA`, `PUMMELCHEN_SOAK_SERVER_ADDRESS`, and `PUMMELCHEN_SOAK_DURATION_SECONDS`.
+By default, the runner validates the app bundle, creates isolated Minecraft and Pummelchen home folders, runs the bundled sync helper, checks local DuckDB state, verifies every managed manifest file, confirms shader/resource-pack/config defaults, ensures the server list contains exactly one Pummelchen entry, prepares HeadlessMC plus HMC-Specifics, starts NeoForge from the isolated synced directory, quick-joins the live server, and blocks for the full soak duration. HeadlessMC account/cache state persists in `~/Library/Application Support/Pummelchen/headlessmc`; the Minecraft game directory remains fresh for each soak. The optional `--headless-command` override receives `PUMMELCHEN_SOAK_MINECRAFT_DIR`, `PUMMELCHEN_SOAK_HOME`, `PUMMELCHEN_SOAK_JAVA`, `PUMMELCHEN_SOAK_SERVER_ADDRESS`, and `PUMMELCHEN_SOAK_DURATION_SECONDS`.
 
 The DMG build script invokes the runner automatically when `PUMMELCHEN_RELEASE_ID` is set. Production DMG builds should also set `PUMMELCHEN_REQUIRE_HEADLESS_SOAK=true` so the build fails if the headless soak is not configured.
 
-The Swift release pipeline validates this report against the DMG SHA256 and records passed runs in `core.headless_client_runs`. A DMG release without this report must not be activated.
+The Swift release pipeline validates this report against the DMG SHA256 and records passed runs in `core.headless_client_runs`. A DMG release without a passed `new_player_setup` block and a passed live soak must not be activated.
 
 ## Safe World Operations
 

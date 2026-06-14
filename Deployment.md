@@ -61,6 +61,8 @@ The Swift server app owns release activation. An activated release updates:
 - Root download links for the macOS DMG, client ZIP, MRPack, and checksum sidecars.
 - The tested-updates JSON feed served by nginx.
 
+When a release includes `Pummelchen-Client-Installer.dmg`, `current-release.json` must include both `dmg_url` and `dmg_sha256`. The macOS client uses those fields as the app self-update contract: it stages a verified replacement from the DMG, exits, installs the new app bundle, and relaunches itself when its bundle `PummelchenReleaseID` is older than the active server release.
+
 Every new `Pummelchen-Client-Installer.dmg` must pass the DMG headless live-soak gate before release activation. The required report is:
 
 ```text

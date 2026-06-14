@@ -25,6 +25,7 @@ Client App/PummelchenClient
 - Show release history and diagnostics.
 - Receive server control messages over WebTransport.
 - Repair missing or mismatched files through the app UI.
+- Self-update the macOS app from the server DMG and relaunch after a verified replacement.
 - Retry transient network failures without requiring player action.
 
 ## Local State
@@ -42,6 +43,8 @@ Recommended local database:
 ```
 
 The DMG embeds `libduckdb.dylib` inside the app bundle and the Swift client calls DuckDB in-process through the C API. Players do not need Homebrew or a separate DuckDB install for local sync history, endpoint status, defaults health, manifest audit, or inventory tracking.
+
+The DMG build stamps the app bundle with `PummelchenReleaseID`. During sync, the app compares that bundle release marker with the server `release_id`. When the server advertises `dmg_url` and `dmg_sha256` in `current-release.json` and the installed app is older, the client downloads the DMG, verifies SHA256, mounts it read-only, validates the replacement app bundle, stages it, exits, replaces `Pummelchen Client.app`, and opens the updated app automatically.
 
 Recommended Minecraft target:
 
@@ -115,6 +118,7 @@ The client app manages its own Java and NeoForge runtime requirements.
 - Quarantine unmanaged files when they conflict with the managed release.
 - Record every sync run, manifest audit, endpoint health sample, defaults-health row, and verified inventory row in local DuckDB.
 - Report status and inventory only through authenticated WebTransport.
+- Treat client-app replacement as a verified release artifact operation: no relaunch is allowed until the DMG checksum, bundle release marker, signature, helper binary, and embedded DuckDB dylib validate.
 
 ## Repair Behavior
 

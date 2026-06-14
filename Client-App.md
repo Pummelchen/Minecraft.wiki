@@ -44,7 +44,7 @@ Recommended local database:
 
 The DMG embeds `libduckdb.dylib` inside the app bundle and the Swift client calls DuckDB in-process through the C API. Players do not need Homebrew or a separate DuckDB install for local sync history, endpoint status, defaults health, manifest audit, or inventory tracking.
 
-The DMG build stamps the app bundle with `PummelchenReleaseID`. During sync, the app compares that bundle release marker with the server `release_id`. When the server advertises `dmg_url` and `dmg_sha256` in `current-release.json` and the installed app is older, the client downloads the DMG, verifies SHA256, mounts it read-only, validates the replacement app bundle, stages it, exits, replaces `Pummelchen Client.app`, and opens the updated app automatically.
+The DMG build stamps the app bundle with `PummelchenReleaseID`. During sync, the app compares that bundle release marker with the server `release_id`. When the server advertises `dmg_url` and `dmg_sha256` in `current-release.json` and the installed app is older, the client downloads the DMG, verifies SHA256, mounts it read-only, validates the replacement app bundle, stages it, exits, replaces `MCPummelchenModClient.app`, and opens the updated app automatically.
 
 Recommended Minecraft target:
 

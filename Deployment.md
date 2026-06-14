@@ -61,18 +61,18 @@ The Swift server app owns release activation. An activated release updates:
 - Root download links for the macOS DMG, client ZIP, MRPack, and checksum sidecars.
 - The tested-updates JSON feed served by nginx.
 
-When a release includes `Pummelchen-Client-Installer.dmg`, `current-release.json` must include both `dmg_url` and `dmg_sha256`. The macOS client uses those fields as the app self-update contract: it stages a verified replacement from the DMG, exits, installs the new app bundle, and relaunches itself when its bundle `PummelchenReleaseID` is older than the active server release.
+When a release includes `MCPummelchenModClient.dmg`, `current-release.json` must include both `dmg_url` and `dmg_sha256`. The macOS client uses those fields as the app self-update contract: it stages a verified replacement from the DMG, exits, installs the new app bundle, and relaunches itself when its bundle `PummelchenReleaseID` is older than the active server release.
 
-Every new `Pummelchen-Client-Installer.dmg` must pass the DMG headless live-soak gate before release activation. The required report is:
+Every new `MCPummelchenModClient.dmg` must pass the DMG headless live-soak gate before release activation. The required report is:
 
 ```text
-Pummelchen-Client-Installer.dmg.headless-live-soak.json
+MCPummelchenModClient.dmg.headless-live-soak.json
 ```
 
 Generate the report with the Swift runner:
 
 ```text
-pummelchen-headless-soak --dmg <Pummelchen-Client-Installer.dmg> --release-id <release_id> --server-address 91.99.176.243:25565
+pummelchen-headless-soak --dmg <MCPummelchenModClient.dmg> --release-id <release_id> --server-address 91.99.176.243:25565
 ```
 
 The runner mounts the DMG, copies the app into an isolated work directory, validates the app bundle, runs the bundled sync helper, verifies managed Java and NeoForge, prepares HeadlessMC plus HMC-Specifics, launches NeoForge with `--quickPlayMultiplayer`, scans logs/crash reports, and writes the release-gate report beside the DMG. HeadlessMC account/cache state persists in `~/Library/Application Support/Pummelchen/headlessmc`; the Minecraft game directory remains fresh for each soak. The built-in runner defaults to `--suppress-gui true`, does not ask HeadlessMC to display a GUI, and requests a small 320x240 window if the renderer still creates one. Use `--suppress-gui false` only for visual debugging. `--headless-command` remains available only as an override.

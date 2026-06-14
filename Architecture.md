@@ -35,7 +35,7 @@ PummelchenServer WebTransport on UDP 443
 macOS player machine
   |
   v
-PummelchenClient.app
+MCPummelchenModClient.app
   |-- GUI status
   |-- manual sync
   |-- release history

@@ -85,13 +85,13 @@ After every new macOS DMG is created, run a clean headless client install test f
 The release directory must include:
 
 ```text
-Pummelchen-Client-Installer.dmg.headless-live-soak.json
+MCPummelchenModClient.dmg.headless-live-soak.json
 ```
 
 Use the Swift runner to produce it:
 
 ```text
-pummelchen-headless-soak --dmg <Pummelchen-Client-Installer.dmg> --release-id <release_id> --server-address 91.99.176.243:25565
+pummelchen-headless-soak --dmg <MCPummelchenModClient.dmg> --release-id <release_id> --server-address 91.99.176.243:25565
 ```
 
 By default, the runner validates the app bundle, creates isolated Minecraft and Pummelchen home folders, runs the bundled sync helper, checks local DuckDB state, verifies every managed manifest file, confirms shader/resource-pack/config defaults, ensures the server list contains exactly one Pummelchen entry, prepares HeadlessMC plus HMC-Specifics, starts NeoForge from the isolated synced directory, quick-joins the live server, and blocks for the full soak duration. HeadlessMC account/cache state persists in `~/Library/Application Support/Pummelchen/headlessmc`; the Minecraft game directory remains fresh for each soak. The built-in runner defaults to `--suppress-gui true`, does not ask HeadlessMC to display a GUI, and requests a small 320x240 window if the renderer still creates one. Use `--suppress-gui false` only for visual debugging. The optional `--headless-command` override receives `PUMMELCHEN_SOAK_MINECRAFT_DIR`, `PUMMELCHEN_SOAK_HOME`, `PUMMELCHEN_SOAK_JAVA`, `PUMMELCHEN_SOAK_SERVER_ADDRESS`, `PUMMELCHEN_SOAK_DURATION_SECONDS`, and `PUMMELCHEN_SOAK_SUPPRESS_GUI`.

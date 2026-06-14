@@ -38,7 +38,7 @@ Current release:
 GET /api/v1/releases/current
 ```
 
-The current release payload includes `dmg_url` and `dmg_sha256` together when a macOS installer DMG is part of the active release. The client uses those fields to verify and self-update `Pummelchen Client.app`; the fields must be omitted together when no DMG is available.
+The current release payload includes `dmg_url` and `dmg_sha256` together when a macOS installer DMG is part of the active release. The client uses those fields to verify and self-update `MCPummelchenModClient.app`; the fields must be omitted together when no DMG is available.
 
 Client health summary:
 

@@ -22,7 +22,7 @@ The server app is responsible for:
 - Current release metadata.
 - Client registration and heartbeat intake.
 - Client inventory and diagnostics intake.
-- Dedicated WebTransport control sessions on UDP `443`.
+- Authenticated client control events through nginx-proxied HTTPS APIs.
 - Control event creation, polling, and acknowledgement.
 - Release validation.
 - Safe Minecraft server operation jobs.
@@ -47,11 +47,7 @@ The Swift API exposes the supported version list at `/api/v1/minecraft/server-ve
 
 nginx exposes the public routes and proxies application endpoints to this local binding.
 
-The WebTransport endpoint is owned directly by the Swift service and is not proxied by nginx:
-
-```text
-0.0.0.0:443/udp -> /webtransport/v1/control
-```
+nginx exposes the public routes and proxies application endpoints to this local binding, including `/api/v1/control/*` for client live updates.
 
 ## Useful Commands
 
@@ -83,11 +79,7 @@ Run API server:
 MCPummelchenModServer serve \
   --project-root /opt/pummelchen-swift/runtime \
   --host 127.0.0.1 \
-  --port 8787 \
-  --webtransport-bind-host 0.0.0.0 \
-  --webtransport-host pummelchen.91.99.176.243.nip.io \
-  --webtransport-port 443 \
-  --webtransport-path /webtransport/v1/control
+  --port 8787
 ```
 
 ## Systemd Service Shape
@@ -150,6 +142,5 @@ Raw HTTP/IP access should redirect to the HTTPS hostname, not serve direct appli
 - The Swift service binary is installed at `/opt/pummelchen-swift/bin/MCPummelchenModServer`.
 - The systemd service is `MCPummelchenModServer.service`.
 - The service starts the Minecraft NeoForge runtime when `PUMMELCHEN_MINECRAFT_AUTOSTART=true`.
-- The service starts the Swift WebTransport session engine during `serve`.
 - RCON is intended to stay reachable only locally.
 - The public website and API are exposed by nginx, not directly by the Swift process.

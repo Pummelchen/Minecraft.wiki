@@ -23,12 +23,6 @@ MCPummelchenModServer on 127.0.0.1:8787
   |-- control events
   |-- world/reset/release jobs
 
-MCPummelchenModServer WebTransport on UDP 443
-  |-- HTTP/3 Extended CONNECT
-  |-- WebTransport bidirectional control streams
-  |-- QUIC datagram support
-  |-- public key pin advertised by HTTPS preflight
-  |-- not proxied through nginx
 ```
 
 ```text
@@ -66,7 +60,7 @@ Minecraft installation
 
 - Owns authoritative project state in DuckDB.
 - Exposes versioned APIs.
-- Owns the dedicated WebTransport endpoint on UDP `443`.
+- Owns authenticated client control events through nginx-proxied HTTPS APIs.
 - Receives client status and inventory reports.
 - Creates and validates release metadata.
 - Emits table-ready website data.
@@ -79,7 +73,7 @@ Minecraft installation
 - Validates checksums before replacing files.
 - Tracks local inventory in DuckDB.
 - Receives control messages from the server.
-- Uses WebTransport for near-realtime control and client reports when preflight is ready.
+- Uses authenticated HTTPS long polling for near-realtime control and client reports.
 - Gives players a manual repair/sync path through the GUI.
 
 ## Live Network Shape
@@ -88,13 +82,12 @@ Minecraft installation
 - Public HTTP compatibility redirects only; canonical access is HTTPS.
 - Public Minecraft: `91.99.176.243:25565`
 - Internal Swift API: `127.0.0.1:8787`
-- Swift WebTransport: `pummelchen.91.99.176.243.nip.io:443` over UDP
 - Internal RCON: local only
 
 ## Design Rules
 
 - DuckDB is local project state; it is not exposed directly over TCP.
-- Clients communicate with the server through WebTransport for control/report traffic and current release metadata. The GUI reports a visible degraded/cannot-connect state if WebTransport is unavailable.
+- Clients communicate with the server through nginx HTTPS APIs for control/report traffic and release metadata. The GUI reports separate `Mod Download Server` and `Live Update Server` health.
 - Large downloads are served by nginx, not by the Swift server process.
 - The server binds to localhost by default.
 - All release artifacts must be checksummed.

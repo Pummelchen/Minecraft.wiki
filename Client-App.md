@@ -23,7 +23,7 @@ Client App/MCPummelchenModClient
 - Validate downloaded files by checksum.
 - Keep installed mod/resource/shader/config inventory in local DuckDB.
 - Show release history and diagnostics.
-- Receive server control messages over WebTransport.
+- Receive server control messages through authenticated HTTPS live update polling.
 - Repair missing or mismatched files through the app UI.
 - Self-update the macOS app from the server DMG and relaunch after a verified replacement.
 - Retry transient network failures without requiring player action.
@@ -62,21 +62,21 @@ https://pummelchen.91.99.176.243.nip.io
 
 Raw IP HTTP endpoints remain available for compatibility and diagnostics, but the normal player-facing path should use HTTPS.
 
-## WebTransport Control
+## Live Update Control
 
-The client discovers the dedicated WebTransport endpoint through:
-
-```text
-GET /api/v1/transport/webtransport/preflight
-```
-
-When preflight reports `ready = true`, the client opens:
+The client discovers control metadata through:
 
 ```text
-https://pummelchen.91.99.176.243.nip.io:443/webtransport/v1/control
+GET /api/v1/control/info
 ```
 
-The WebTransport channel carries current release metadata, control events, acknowledgements, sync run reports, inventory uploads, defaults reports, diagnostics, and status/heartbeat messages. Large release downloads still come from nginx and are verified by SHA-256.
+The client receives live update events with bounded long polling:
+
+```text
+GET /api/v1/control/events?client_id=<client-id>&wait_seconds=25
+```
+
+The authenticated HTTPS control API carries control events, acknowledgements, sync run reports, inventory uploads, defaults reports, diagnostics, and status/heartbeat messages. Large release downloads still come from nginx static files and are verified by SHA-256.
 
 ## Expected GUI
 
@@ -122,7 +122,7 @@ The client app manages its own Java and NeoForge runtime requirements.
 - Validate checksum before promotion.
 - Quarantine unmanaged files when they conflict with the managed release.
 - Record every sync run, manifest audit, endpoint health sample, defaults-health row, and verified inventory row in local DuckDB.
-- Report status and inventory only through authenticated WebTransport.
+- Report status and inventory only through authenticated HTTPS APIs.
 - Treat client-app replacement as a verified release artifact operation: no relaunch is allowed until the DMG checksum, bundle release marker, signature, helper binary, and embedded DuckDB dylib validate.
 
 ## Repair Behavior

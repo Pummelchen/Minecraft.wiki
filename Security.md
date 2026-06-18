@@ -26,13 +26,11 @@ Examples:
 ## API Safety
 
 - Bound request body sizes.
-- Bound WebTransport control stream payloads to 512 KiB.
 - Bound stored control event payloads to 16 KiB.
 - Validate client IDs.
 - Validate release IDs.
 - Reject path traversal.
 - Keep control event payloads small.
-- Do not trust or echo QUIC datagram payloads; production control traffic uses authenticated WebTransport streams.
 - Do not allow arbitrary file writes from client requests.
 - Compare bearer tokens without early-exit string comparison.
 - Redact bearer tokens, client secrets, and RCON passwords from server-visible errors.

@@ -97,7 +97,7 @@ systemctl is-active nginx.service
 curl http://127.0.0.1:8787/api/v1/status
 curl http://127.0.0.1/api/v1/status
 curl https://pummelchen.91.99.176.243.nip.io/api/v1/status
-curl https://pummelchen.91.99.176.243.nip.io/api/v1/transport/webtransport/preflight
+curl https://pummelchen.91.99.176.243.nip.io/api/v1/control/info
 ss -lntup | grep -E ':(443|8787)'
 ```
 
@@ -133,13 +133,6 @@ nginx uses the full browser chain:
 
 ```text
 /etc/letsencrypt/live/pummelchen.91.99.176.243.nip.io/fullchain.pem
-/etc/letsencrypt/live/pummelchen.91.99.176.243.nip.io/privkey.pem
-```
-
-The Swift WebTransport service uses the leaf certificate plus the public key pin advertised by HTTPS preflight:
-
-```text
-/etc/letsencrypt/live/pummelchen.91.99.176.243.nip.io/cert.pem
 /etc/letsencrypt/live/pummelchen.91.99.176.243.nip.io/privkey.pem
 ```
 

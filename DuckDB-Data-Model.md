@@ -60,7 +60,7 @@ The client database should contain:
 - Sync run history.
 - Checksum failures.
 - Defaults inspection results.
-- nginx and WebTransport endpoint health history.
+- Mod download server and live update server endpoint health history.
 - Manifest audit summaries for each sync run.
 - Server notices.
 - Client health reports queued for upload.
@@ -78,7 +78,7 @@ Core client tables:
 - `installed_files_by_version`: verified inventory keyed by Minecraft version, managed section, and file name.
 - `client_supported_versions`: the Minecraft/NeoForge versions the client should install and keep ready.
 - `client_defaults`: current status of memory, Java, shader, resource-pack, server-entry, and config defaults.
-- `endpoint_status`: rolling nginx and WebTransport health/latency history.
+- `endpoint_status`: rolling download server and live update server health/latency history.
 - `manifest_audits`: rolling manifest verification summary per sync.
 
 The client database records Minecraft and NeoForge version fields on release history, sync runs, local inventory, defaults health, and manifest audits. This allows one macOS client installation to keep multiple server-version profiles ready without losing the ability to audit exactly which version a file or sync result belongs to.

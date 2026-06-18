@@ -5,7 +5,7 @@ The client app is a Swift macOS app for Apple Silicon players.
 Current package path:
 
 ```text
-Client App/PummelchenClient
+Client App/MCPummelchenModClient
 ```
 
 ## Target Platform
@@ -102,6 +102,8 @@ The client app should manage project defaults such as:
 - Versioned NeoForge launcher profiles for every supported server version.
 
 Supported servers are named with their Minecraft version, for example `Pummelchen Server 26.1.2` and `Pummelchen Server 26.2`. The oldest supported server remains the live play target until newer versions pass the validation chain.
+
+The local client DuckDB stores supported server versions in `client_supported_versions` and records sync runs, manifest audits, defaults health, and installed file inventory with Minecraft/NeoForge version fields. This lets one installed client app keep 26.1.2 live play and 26.2 staging profiles side by side.
 
 ## Managed Runtime
 

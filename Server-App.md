@@ -35,6 +35,8 @@ The live server remains `/opt/pummelchen-swift/runtime/minecraft` and currently 
 
 Client releases should include all supported NeoForge client profiles and Multiplayer entries so players can see each supported server as `Pummelchen Server <version>`.
 
+DuckDB stores the supported version list in `core.minecraft_server_versions`. Mod sources, update scans, scan results, release rows, client reports, and client inventory rows carry Minecraft/NeoForge version fields so staged versions can be prepared without polluting the live version data.
+
 ## Default Live Binding
 
 ```text
@@ -65,6 +67,7 @@ MCPummelchenModServer mod-update-scan \
   --duckdb /opt/pummelchen-swift/runtime/data/pummelchen.duckdb \
   --minecraft-version 26.1.2 \
   --loader neoforge \
+  --loader-version 26.1.2.76 \
   --seed-from-tested-updates true \
   --max-urls-per-window 5 \
   --window-seconds 10

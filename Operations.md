@@ -78,6 +78,8 @@ MCPummelchenModServer mod-update-scan \
 
 Use `--limit <n>` for a small smoke run. The production default throttle is 5 URLs per 10 seconds. Modrinth URLs use project metadata when possible. CurseForge URLs are stored and attempted, but challenge pages are recorded as blocked or unresolved rather than trusted as update data.
 
+The daily lunch UTC scan must run with all supported Minecraft versions enabled. It covers server mods, client mods, shaders, resource packs, configuration files, and failed/rejected candidates. Results are stored in DuckDB and served to the website tables; `Server Mods`, `Client Mods`, and `Failed Mods` should show current database-backed status after the scan.
+
 ## DMG Headless Live Soak
 
 After every new macOS DMG is created, run a clean headless client install test from that exact DMG. The test must verify Java repair/install, NeoForge install, client sync, first-player defaults, login to the live Pummelchen Minecraft server, and at least 5 minutes connected without crashes.

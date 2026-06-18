@@ -26,7 +26,14 @@ The server app is responsible for:
 - Control event creation, polling, and acknowledgement.
 - Release validation.
 - Safe Minecraft server operation jobs.
+- Multi-version Minecraft server staging while the oldest supported version remains live.
 - DuckDB writes for server-owned state.
+
+## Supported Minecraft Versions
+
+The live server remains `/opt/pummelchen-swift/runtime/minecraft` and currently serves the oldest supported play version. New Minecraft versions are installed into clear staging folders such as `/opt/pummelchen-swift/runtime/minecraft-26.2`, configured on separate ports, and validated before they become candidates for live play.
+
+Client releases should include all supported NeoForge client profiles and Multiplayer entries so players can see each supported server as `Pummelchen Server <version>`.
 
 ## Default Live Binding
 

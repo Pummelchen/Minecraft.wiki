@@ -37,6 +37,8 @@ Client releases should include all supported NeoForge client profiles and Multip
 
 DuckDB stores the supported version list in `core.minecraft_server_versions`. Mod sources, update scans, scan results, release rows, client reports, and client inventory rows carry Minecraft/NeoForge version fields so staged versions can be prepared without polluting the live version data.
 
+The Swift API exposes the supported version list at `/api/v1/minecraft/server-versions`. nginx proxies that endpoint to the server app, and the public monitor refreshes it every 5 seconds to render the switchable Minecraft version cards and links to version-specific pages such as `server-26.1.2.html` and `server-26.2.html`.
+
 ## Default Live Binding
 
 ```text

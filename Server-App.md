@@ -66,12 +66,12 @@ MCPummelchenModServer mod-update-scan \
   --minecraft-version 26.1.2 \
   --loader neoforge \
   --loader-version 26.1.2.76 \
-  --seed-from-tested-updates true \
+  --seed-from-project-data true \
   --max-urls-per-window 5 \
   --window-seconds 10
 ```
 
-The scanner stores mod source URLs in DuckDB, supports multiple URLs per mod, and records each result before any update is considered for validation. With seeding enabled it covers Tested Updates, the website server/client mod inventories, active release manifests, and rejected failed-mod rows, so the website can display real scan status for server mods, client mods, shaders, resource packs, configuration files, and failed candidates.
+The scanner stores mod source URLs in DuckDB, supports multiple URLs per mod, and records each result before any update is considered for validation. With project-data seeding enabled it covers the website mod inventory, active release manifests, and rejected failed-mod rows, so the website can display real scan status for server mods, client mods, shaders, resource packs, configuration files, and failed candidates.
 
 Run API server:
 

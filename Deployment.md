@@ -59,7 +59,7 @@ The Swift server app owns release activation. An activated release updates:
 - `downloads/current-release.json`.
 - `downloads/current-release.txt`.
 - Root download links for the macOS DMG, client ZIP, MRPack, and checksum sidecars.
-- The tested-updates JSON feed served by nginx.
+- DuckDB-backed release history and update activity served by the Swift API.
 
 When a release includes `MCPummelchenModClient.dmg`, `current-release.json` must include both `dmg_url` and `dmg_sha256`. The macOS client uses those fields as the app self-update contract: it stages a verified replacement from the DMG, exits, installs the new app bundle, and relaunches itself when its bundle `PummelchenReleaseID` is older than the active server release.
 
@@ -79,7 +79,7 @@ The runner mounts the DMG, copies the app into an isolated work directory, valid
 
 For production DMG builds, set `PUMMELCHEN_RELEASE_ID` and `PUMMELCHEN_REQUIRE_HEADLESS_SOAK=true` so the build script runs this gate automatically and fails if it is not configured.
 
-The report must match the generated DMG SHA256 and prove that a clean install from the DMG repaired/installed Java, installed NeoForge, synced the client pack, created local DuckDB state, verified every managed file by SHA-256 and size, applied required shader/resource-pack/config defaults, added exactly one Pummelchen server entry, logged into `91.99.176.243:25565`, stayed connected for at least 300 seconds, and produced zero crash reports or fatal log entries. The Swift release pipeline rejects the release if this report is missing, does not contain `new_player_setup.status = passed`, or fails any required setup assertion.
+The report must match the generated DMG SHA256 and prove that a clean install from the DMG repaired/installed Java, installed NeoForge, synced the client pack, created local DuckDB state, verified every managed file by SHA-256 and size, applied required shader/resource-pack/config defaults, added exactly one Pummelchen server entry, logged into `91.99.176.243:25565`, stayed connected for at least 60 seconds, and produced zero crash reports or fatal log entries. The Swift release pipeline rejects the release if this report is missing, does not contain `new_player_setup.status = passed`, or fails any required setup assertion.
 
 Build the Debian server binary on the VPS. Do not copy a macOS build to `/opt/pummelchen-swift/bin`.
 

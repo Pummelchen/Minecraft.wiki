@@ -71,7 +71,7 @@ The server app can walk the stored mod source URLs and record update candidates 
 MCPummelchenModServer mod-update-scan \
   --project-root /opt/pummelchen-swift/runtime \
   --duckdb /opt/pummelchen-swift/runtime/data/pummelchen.duckdb \
-  --seed-from-tested-updates true \
+  --seed-from-project-data true \
   --max-urls-per-window 5 \
   --window-seconds 10
 ```

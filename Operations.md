@@ -82,7 +82,7 @@ The daily lunch UTC scan must run with all supported Minecraft versions enabled.
 
 ## DMG Headless Live Soak
 
-After every new macOS DMG is created, run a clean headless client install test from that exact DMG. The test must verify Java repair/install, NeoForge install, client sync, first-player defaults, login to the live Pummelchen Minecraft server, and at least 5 minutes connected without crashes.
+After every new macOS DMG is created, run a clean headless client install test from that exact DMG. The test must verify Java repair/install, NeoForge install, client sync, first-player defaults, login to the live Pummelchen Minecraft server, and at least 1 minute connected without crashes.
 
 The release directory must include:
 

@@ -1,4 +1,4 @@
-# Minecraft AI Server/Client Mod Updater
+# Minecraft Automatic Server/Client Mod Updater
 
 This project is a Swift and DuckDB based automation platform for Minecraft server admins who operate large modded servers.
 

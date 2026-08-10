@@ -1,118 +1,71 @@
 # Troubleshooting
 
-## Website Does Not Load
+Start at the failing boundary and test inward. Keep diagnostics read-only until the exact target and failure are known.
 
-Check nginx:
+## Website or HTTPS failure
 
-```text
-systemctl status nginx --no-pager
-nginx -t
+```bash
+systemctl status caddy.service --no-pager
+caddy validate --config /etc/caddy/Caddyfile
+journalctl -u caddy.service --no-pager -n 200
 ss -lntup | grep -E ':(80|443|7788)\b'
+curl -I https://pummelchen.91.99.176.243.nip.io/
 ```
 
-Check local page:
+Caddy manages certificates automatically. Inspect Caddy service logs and storage permissions rather than using certbot commands. Confirm the `caddy` account can traverse and read `/var/minecraftai/web/site/public`.
 
-```text
-curl http://127.0.0.1/
-curl http://127.0.0.1:7788/
+## API failure
+
+Test the version-specific loopback service first:
+
+```bash
+curl --fail http://127.0.0.1:8787/api/v1/status
+curl --fail http://127.0.0.1:8788/api/v1/status
+curl --fail http://127.0.0.1:8789/api/v1/status
 ```
 
-Check public page:
+Then test the matching public prefix. If loopback works and public routing fails, inspect `PummelchenRoutes.caddy`, the installed Caddy config, and Caddy logs. If loopback fails, inspect the corresponding `MCPummelchenModServer_<version>.service` and its journal.
 
-```text
-curl https://pummelchen.91.99.176.243.nip.io/
+## Minecraft service failure
+
+Check the exact version-specific unit, Java process, listener, and Minecraft log. API health does not prove the Minecraft child process is accepting player connections.
+
+```bash
+systemctl status MCPummelchenModServer_26.3.service --no-pager
+journalctl -u MCPummelchenModServer_26.3.service --no-pager -n 200
+ss -lntup | grep -E ':(25567|25577)\b'
 ```
 
-Legacy HTTP/IP checks should return `301 Moved Permanently` to the HTTPS hostname.
+Change the version, service, and ports together when diagnosing another runtime. Do not restart unrelated versions.
 
-If HTTPS fails, check the certificate and vhost:
+## Release metadata failure
 
-```text
-certbot certificates
-openssl x509 -in /etc/letsencrypt/live/pummelchen.91.99.176.243.nip.io/fullchain.pem -noout -subject -issuer -dates
-nginx -T | grep -A80 'server_name pummelchen.91.99.176.243.nip.io'
+Check the version-specific runtime's public downloads tree and validate the release through the server command. A missing global alias may be expected for a staging version; only the live version owns global aliases.
+
+Do not repair metadata by editing an immutable release directory. Identify the generator or activation failure and either rebuild or roll back through the normal release flow.
+
+## Client download or sync failure
+
+1. Fetch current-release metadata from the correct versioned public endpoint.
+2. Fetch and parse the referenced manifest.
+3. Verify one listed static file with a ranged request.
+4. Compare the downloaded size and SHA-256 with the manifest.
+5. Inspect client sync, defaults, and local DuckDB records.
+
+Do not disable path, checksum, DMG, or signature validation to work around a download problem.
+
+## DuckDB failure
+
+Confirm the service points to the correct version-specific database and that only the intended process owns writes. Inspect file ownership, systemd `ReadWritePaths`, migration health, and the update scan's exclusive-write behavior.
+
+Never test migration repair against a production database or modify `Live Backup/` casually. Reproduce the issue on a disposable copy first.
+
+## Caddy route test failure
+
+Run the isolated integration suite from the repository:
+
+```bash
+CADDY_BIN="$(command -v caddy)" python3 "Server App/caddy/Tests/test_edge.py"
 ```
 
-## API Does Not Respond
-
-Check service:
-
-```text
-systemctl status MCPummelchenModServer.service --no-pager
-journalctl -u MCPummelchenModServer.service --no-pager -n 100
-```
-
-Check direct API:
-
-```text
-curl http://127.0.0.1:8787/api/v1/status
-```
-
-Check proxied API:
-
-```text
-curl https://pummelchen.91.99.176.243.nip.io/api/v1/status
-curl http://127.0.0.1/api/v1/status
-```
-
-## Release Metadata Fails
-
-Verify required files:
-
-```text
-test -f /opt/pummelchen-swift/runtime/site/public/downloads/current-release.json
-test -f /opt/pummelchen-swift/runtime/site/public/downloads/releases/<release-id>/client-sync-manifest.tsv
-```
-
-Run smoke check:
-
-```text
-/opt/pummelchen-swift/bin/MCPummelchenModServer smoke \
-  --project-root /opt/pummelchen-swift/runtime
-```
-
-## Client Downloads Fail
-
-Check manifest URL paths against static files:
-
-```text
-curl https://pummelchen.91.99.176.243.nip.io/downloads/current-release.json
-curl https://pummelchen.91.99.176.243.nip.io/downloads/releases/<release-id>/client-sync-manifest.tsv
-```
-
-Then test one file listed in the manifest:
-
-```text
-curl -I https://pummelchen.91.99.176.243.nip.io/downloads/releases/<release-id>/client-files/mods/<file>
-```
-
-## DuckDB Problems
-
-Verify the database exists and is readable by the service user:
-
-```text
-ls -lh /opt/pummelchen-swift/runtime/data/pummelchen.duckdb
-```
-
-If the service reports write failures, check file ownership and the systemd `ReadWritePaths` setting.
-
-## Certificate Renewal Problems
-
-Check certbot timer:
-
-```text
-systemctl status certbot.timer --no-pager
-systemctl list-timers certbot.timer --no-pager
-```
-
-Run a staging renewal test:
-
-```text
-certbot renew --dry-run
-```
-
-The renewal uses the webroot under:
-
-```text
-/opt/pummelchen-swift/runtime/site/public
-```
+The test starts disposable loopback upstreams on random ports and validates redirects, routing, caching, static downloads, and security headers without production access.

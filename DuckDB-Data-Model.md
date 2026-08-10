@@ -9,7 +9,7 @@ Both Swift apps use DuckDB through `libduckdb` and the shared `PummelchenCore` C
 Recommended location:
 
 ```text
-/opt/pummelchen-swift/runtime/data/pummelchen.duckdb
+/var/minecraftai/<version>/runtime/data/pummelchen.duckdb
 ```
 
 The server database should contain:

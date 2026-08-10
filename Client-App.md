@@ -1,137 +1,45 @@
 # Client App
 
-The client app is a Swift macOS app for Apple Silicon players.
+The client package is `Client App/MCPummelchenModClient`. It provides the macOS status application, a command-line sync/watch helper, and reusable synchronization, status, control, defaults, Java, NeoForge, DuckDB, and self-update components.
 
-Current package path:
+## Products
 
-```text
-Client App/MCPummelchenModClient
-```
-
-## Target Platform
-
-- macOS 26.
-- Apple Silicon M1-M5.
-- Private player group distribution.
+- `MCPummelchenModClient`: macOS SwiftUI/AppKit status and repair app.
+- `pummelchen-client-sync`: one-shot synchronization and bounded watch helper.
+- `MCPummelchenModClientCore`: reusable client implementation library.
 
 ## Responsibilities
 
-- Display current sync status.
-- Show server release information.
-- Run manual sync on demand.
-- Run background sync through a helper.
-- Validate downloaded files by checksum.
-- Keep installed mod/resource/shader/config inventory in local DuckDB.
-- Show release history and diagnostics.
-- Receive server control messages through authenticated HTTPS live update polling.
-- Repair missing or mismatched files through the app UI.
-- Self-update the macOS app from the server DMG and relaunch after a verified replacement.
-- Retry transient network failures without requiring player action.
+- Read supported Minecraft versions and current release metadata.
+- Validate the client sync manifest and all managed paths.
+- Download to temporary files, validate size and SHA-256, and replace atomically.
+- Distinguish first install from repeat synchronization.
+- Preserve unrelated player preferences during repeat synchronization.
+- Manage Java and NeoForge versions required by supported servers.
+- Maintain versioned launcher profiles and multiplayer entries.
+- Record local sync, inventory, defaults, endpoint, and control state in DuckDB.
+- Report client state to the server when credentials are configured.
+- Verify DMG metadata and safely replace the application during self-update.
 
-## Local State
+## Local state
 
-Recommended state root:
+The client uses `~/Library/Application Support/Pummelchen` for managed state and the standard Minecraft application-support directory for game content. The release DMG embeds the DuckDB dynamic library, so players do not need a separate DuckDB installation.
 
-```text
-~/Library/Application Support/Pummelchen
-```
+Client identity and bootstrap credentials are private. Tokens must not appear in source, logs, diagnostics, public release metadata, or process command arguments.
 
-Recommended local database:
+## Synchronization safety
 
-```text
-~/Library/Application Support/Pummelchen/client.duckdb
-```
+- Refuse unsafe manifest sections, hidden names, path traversal, duplicate destinations, and untrusted URLs.
+- Do not modify a verified file until the replacement has passed checksum and size validation.
+- Do not synchronize while Minecraft is running unless the explicit override remains intended.
+- Quarantine unmanaged conflicts during first install rather than deleting them.
+- Avoid reapplying full defaults or resetting unrelated player settings during repeat sync.
+- Keep sync and defaults repair idempotent.
 
-The DMG embeds `libduckdb.dylib` inside the app bundle and the Swift client calls DuckDB in-process through the C API. Players do not need Homebrew or a separate DuckDB install for local sync history, endpoint status, defaults health, manifest audit, or inventory tracking.
+## Self-update safety
 
-The DMG build stamps the app bundle with `PummelchenReleaseID`. During sync, the app compares that bundle release marker with the server `release_id`. When the server advertises `dmg_url` and `dmg_sha256` in `current-release.json` and the installed app is older, the client downloads the DMG, verifies SHA256, mounts it read-only, validates the replacement app bundle, stages it, exits, replaces `MCPummelchenModClient.app`, and opens the updated app automatically.
+The client only self-updates when current-release metadata contains a valid DMG URL and checksum and the installed bundle release is older. It downloads and verifies the DMG, mounts it read-only, validates the app bundle, signature, helper, embedded DuckDB library, and release marker, stages replacement, exits, installs atomically, and relaunches.
 
-Recommended Minecraft target:
+No release may claim DMG acceptance without a matching headless live-soak report for the exact artifact.
 
-```text
-~/Library/Application Support/minecraft
-```
-
-## Server URL
-
-The client should prefer the HTTPS origin:
-
-```text
-https://pummelchen.91.99.176.243.nip.io
-```
-
-Raw IP HTTP endpoints remain available for compatibility and diagnostics, but the normal player-facing path should use HTTPS.
-
-## Live Update Control
-
-The client discovers control metadata through:
-
-```text
-GET /api/v1/control/info
-```
-
-The client receives live update events with bounded long polling:
-
-```text
-GET /api/v1/control/events?client_id=<client-id>&wait_seconds=25
-```
-
-The authenticated HTTPS control API carries control events, acknowledgements, sync run reports, inventory uploads, defaults reports, diagnostics, and status/heartbeat messages. Large release downloads still come from nginx static files and are verified by SHA-256.
-
-## Expected GUI
-
-The GUI should make these states obvious:
-
-- Synced.
-- Sync available.
-- Sync running.
-- Checksum mismatch.
-- Repair required.
-- Server unreachable.
-- Client config defaults repaired.
-
-## Client Defaults
-
-The client app should manage project defaults such as:
-
-- Memory allocation.
-- Active shader selection.
-- Resource pack order.
-- Required client config values.
-- Versioned server entries in the Minecraft server list.
-- Versioned NeoForge launcher profiles for every supported server version.
-
-Supported servers are named with their Minecraft version, for example `Pummelchen Server 26.1.2` and `Pummelchen Server 26.2`. The oldest supported server remains the live play target until newer versions pass the validation chain.
-
-The local client DuckDB stores supported server versions in `client_supported_versions` and records sync runs, manifest audits, defaults health, and installed file inventory with Minecraft/NeoForge version fields. This lets one installed client app keep 26.1.2 live play and 26.2 staging profiles side by side.
-
-## Managed Runtime
-
-The client app manages its own Java and NeoForge runtime requirements.
-
-- Java is installed under `~/Library/Application Support/Pummelchen/java`.
-- The current Apple Silicon runtime is Eclipse Temurin Java 25.0.3.
-- Corrupt or missing managed Java installs are removed and repaired during sync.
-- The Minecraft launcher profile is pointed at the managed Java executable.
-- Supported NeoForge client installers are downloaded or bundled and re-run when any required loader version is missing.
-
-## Sync Safety
-
-- Never partially overwrite a verified working file.
-- Download into temporary files first.
-- Validate checksum before promotion.
-- Quarantine unmanaged files when they conflict with the managed release.
-- Record every sync run, manifest audit, endpoint health sample, defaults-health row, and verified inventory row in local DuckDB.
-- Report status and inventory only through authenticated HTTPS APIs.
-- Treat client-app replacement as a verified release artifact operation: no relaunch is allowed until the DMG checksum, bundle release marker, signature, helper binary, and embedded DuckDB dylib validate.
-
-## Repair Behavior
-
-The client treats the server release manifest as authoritative.
-
-- Release metadata, manifests, downloads, and client reports use retry/backoff for transient network failures.
-- The status view audits the installed release against the manifest when the local release marker matches the server release.
-- Missing, empty, size-mismatched, or SHA256-mismatched managed files put the app into `Repair Needed`.
-- `Sync Now` downloads only the failed files, verifies size and SHA256, and then atomically replaces the local copy.
-- Failed sync runs are recorded locally and reported to the server when the client API token is configured.
-- Server-side client health uses the uploaded sync run, inventory, and defaults-health events to show operators which clients are synced, blocked, corrupt, or need defaults repair.
+See [[Component Reference|Component-Reference]], [[Testing]], and [[Security]] for the detailed implementation map and validation requirements.

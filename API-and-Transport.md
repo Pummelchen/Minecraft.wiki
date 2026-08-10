@@ -1,113 +1,69 @@
-# API And Transport
+# API and Transport
 
-The server exposes versioned HTTPS endpoints behind nginx. nginx is the only public web edge for the monitor, release downloads, status APIs, and authenticated client control traffic.
+Caddy is the only public web edge. It serves static website and release files directly and proxies versioned API requests to loopback-only Swift services.
 
-## Public Edge
+| Public prefix | Swift upstream |
+|---|---|
+| `/api/` and `/api/26.1.2/` | `127.0.0.1:8787` |
+| `/api/26.2/` | `127.0.0.1:8788` |
+| `/api/26.3/` | `127.0.0.1:8789` |
 
-nginx serves:
+The route contract is tracked in `Server App/caddy/PummelchenRoutes.caddy`. The Swift router is implemented in `MCPummelchenModServerCore.swift`.
 
-```text
-/
-/downloads/*
-/api/v1/*
-```
+## Read endpoints
 
-Primary public origin:
+The current server exposes these unversioned application routes behind each public version prefix:
 
-```text
-https://pummelchen.91.99.176.243.nip.io
-```
+- `GET /api/v1/status`
+- `GET /api/v1/releases/current`
+- `GET /api/v1/clients/health`
+- `GET /api/v1/minecraft/server-versions`
+- `GET /api/v1/site/live-stats`
+- `GET /api/v1/site/mod-inventory/mods`
+- `GET /api/v1/site/mod-inventory/server`
+- `GET /api/v1/site/mod-inventory/client`
+- `GET /api/v1/site/failed-mods`
+- `GET /api/v1/site/release-history`
+- `GET /api/v1/site/update-activity`
+- `GET /api/v1/site/neoforge-version`
+- `GET /api/v1/site/release-health`
+- `GET /api/v1/control/info`
+- `GET /api/v1/releases/<release-id>/client-sync-manifest.tsv`
 
-The Swift server API process listens locally:
+## Write and control endpoints
 
-```text
-127.0.0.1:8787
-```
+- `POST /api/v1/minecraft/server-control`
+- `POST /api/v1/control/events`
+- `GET /api/v1/control/events`
+- `POST /api/v1/control/acks`
+- `POST /api/v1/clients/register`
+- `POST /api/v1/clients/heartbeat`
+- `POST /api/v1/clients/sync-runs`
+- `POST /api/v1/clients/inventory`
+- `POST /api/v1/clients/diagnostics`
+- `POST /api/v1/clients/defaults-events`
 
-## Status Endpoints
+Client report handlers require `Authorization: Bearer <token>` and validate the client ID. The current control-event create, poll, and acknowledgement handlers do not call the same authorization guard, despite the client identity contract describing authenticated control traffic. Treat this as an unresolved security decision; do not silently change either side without reviewing all clients and deployment policy.
 
-Server status:
+## Release downloads
 
-```text
-GET /api/v1/status
-```
+Large files are served by Caddy from the public downloads tree, never through the control API. Mutable current-release pointers are not cached. Immutable release-directory artifacts receive long-lived immutable caching, while mutable top-level aliases use a short cache.
 
-Current release:
+Clients must validate release identifiers, manifest paths, file sizes, and SHA-256 values before installing downloaded content.
 
-```text
-GET /api/v1/releases/current
-```
+## Control flow
 
-The current release payload includes `dmg_url` and `dmg_sha256` together when a macOS installer DMG is part of the active release. The client uses those fields to verify and self-update `MCPummelchenModClient.app`; the fields must be omitted together when no DMG is available.
+1. A client reads control metadata from `/api/v1/control/info`.
+2. The client polls `/api/v1/control/events` with its client ID and last event position.
+3. Sync-triggering event types cause the client to fetch current-release metadata and its manifest.
+4. The client verifies and installs only missing or invalid files.
+5. The client reports sync and inventory state and acknowledges the event.
 
-Client health summary:
+Control payloads are bounded and must not contain download URLs or file references. Downloadable content belongs in release metadata and manifests.
 
-```text
-GET /api/v1/clients/health
-```
+## HTTP behavior
 
-Control channel metadata:
-
-```text
-GET /api/v1/control/info
-```
-
-## Client Write Endpoints
-
-Client write endpoints require authentication.
-
-```text
-Authorization: Bearer <client-token>
-X-Pummelchen-Client-ID: <client-id>
-```
-
-```text
-POST /api/v1/clients/register
-POST /api/v1/clients/heartbeat
-POST /api/v1/clients/sync-runs
-POST /api/v1/clients/inventory
-POST /api/v1/clients/diagnostics
-POST /api/v1/clients/defaults-events
-```
-
-Control endpoints:
-
-```text
-POST /api/v1/control/events
-GET  /api/v1/control/events
-POST /api/v1/control/acks
-```
-
-## Live Update Control
-
-The macOS client uses authenticated HTTPS long polling through nginx for near-realtime live update control. The Swift server owns the control event store in DuckDB; nginx proxies `/api/v1/control/*` to the local Swift process.
-
-Supported control flow:
-
-- Client polls `GET /api/v1/control/events?client_id=<id>&wait_seconds=25`.
-- Server returns pending events or waits up to the requested bounded timeout.
-- Events such as `release_available`, `sync_required`, `defaults_changed`, and `client_sync_requested` trigger immediate sync.
-- Client verifies release metadata and manifest checksums before downloading missing or corrupt files.
-- Client reports sync status, inventory, diagnostics, and defaults health through authenticated HTTPS writes.
-- Client acknowledges handled events through `POST /api/v1/control/acks`.
-
-Large release downloads still come from nginx static files and are verified by SHA-256. Downloads are not accepted through control APIs.
-
-## Transport Direction
-
-- Ordinary website/status data use HTTPS on the nip.io hostname.
-- Raw HTTP/IP access redirects to the HTTPS hostname. Local checks can still use `127.0.0.1`.
-- Large downloads are served by nginx.
-- Live update control, client reports, inventory, diagnostics, defaults events, and acknowledgements use authenticated HTTPS through nginx.
-- The GUI shows two player-facing endpoint statuses: `Mod Download Server` and `Live Update Server`.
-
-## Payload Rules
-
-- Request bodies are size bounded.
-- Individual stored control event payloads are bounded to 16 KiB.
-- Client IDs are validated.
-- Tokens are required for writes.
-- Downloads are not accepted through control channels.
-- Control event payloads must remain small and safe to display.
-- API responses include no-store cache behavior where live data is served.
-- Swift API responses include `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy` headers.
+- The canonical public protocol is HTTPS.
+- HTTP and the legacy port `7788` redirect to the canonical HTTPS host.
+- Swift APIs add defensive response headers and use `no-store` for live data.
+- Caddy owns TLS, HTTP/2, HTTP/3, compression, cache policy, and access logging.

@@ -1,146 +1,55 @@
 # Server App
 
-The server app is a Swift service for Debian 13 x86-64.
+The server package is `Server App/MCPummelchenModServer`. It contains the command-line entrypoint, HTTP API, release and mod pipelines, DuckDB helper, contract validator, and headless soak runner.
 
-Current package path:
+## Products
 
-```text
-Server App/MCPummelchenModServer
-```
+- `MCPummelchenModServer`: operator CLI and local HTTP service.
+- `pummelchen-duckdb`: migration, health, export, and verification helper.
+- `pummelchen-headless-soak`: macOS DMG acceptance runner.
+- `pummelchen-contracts`: release-contract validation helper.
+- `MCPummelchenModServerCore`: reusable server implementation library.
 
-The service binary is:
+## Runtime ownership
 
-```text
-MCPummelchenModServer
-```
+The server app owns:
 
-## Runtime Role
+- Status, release, site, client-report, and control APIs.
+- Mod add, discovery, scan, compatibility, and apply pipelines.
+- Release creation, validation, activation, retention, and cleanup.
+- Minecraft-version bootstrap and live/staging metadata.
+- Client DMG build coordination and headless soak evidence.
+- Minecraft supervision, RCON integration, and guarded world reset.
+- DuckDB-backed operational state and reporting.
 
-The server app is responsible for:
+## Tracked services
 
-- API status endpoints.
-- Current release metadata.
-- Client registration and heartbeat intake.
-- Client inventory and diagnostics intake.
-- Authenticated client control events through nginx-proxied HTTPS APIs.
-- Control event creation, polling, and acknowledgement.
-- Release validation.
-- Safe Minecraft server operation jobs.
-- Multi-version Minecraft server staging while the oldest supported version remains live.
-- DuckDB writes for server-owned state.
+| Unit | Runtime root | API | Minecraft |
+|---|---|---|---|
+| `MCPummelchenModServer_26.1.2.service` | `/var/minecraftai/26.1.2` | `127.0.0.1:8787` | `91.99.176.243:25565` |
+| `MCPummelchenModServer_26.2.service` | `/var/minecraftai/26.2` | `127.0.0.1:8788` | `91.99.176.243:25566` |
+| `MCPummelchenModServer_26.3.service` | `/var/minecraftai/26.3` | `127.0.0.1:8789` | `91.99.176.243:25567` |
 
-## Supported Minecraft Versions
+Each version has a separate runtime directory, environment file, DuckDB database, and Minecraft directory. Do not point one service at another version's state.
 
-The live server remains `/opt/pummelchen-swift/runtime/minecraft` and currently serves the oldest supported play version. New Minecraft versions are installed into clear staging folders such as `/opt/pummelchen-swift/runtime/minecraft-26.2`, configured on separate ports, and validated before they become candidates for live play.
+## Main source areas
 
-Client releases should include all supported NeoForge client profiles and Multiplayer entries so players can see each supported server as `Pummelchen Server <version>`.
+- `Sources/MCPummelchenModServer/main.swift`: command parsing and service startup.
+- `Sources/MCPummelchenModServerCore/MCPummelchenModServerCore.swift`: API routing and request handling.
+- `Sources/MCPummelchenModServerCore/SwiftReleasePipeline.swift`: release assembly and activation.
+- `Sources/MCPummelchenModServerCore/ModAddPipeline.swift`: add-mod workflow.
+- `Sources/MCPummelchenModServerCore/ModUpdateScanner.swift`: discovery and scanning.
+- `Sources/MCPummelchenModServerCore/ModUpdateApplyPipeline.swift`: candidate application.
+- `Sources/MCPummelchenModServerCore/MinecraftLiveServerSupervisor.swift`: live process supervision.
+- `Sources/MCPummelchenModServerCore/SwiftWorldResetPipeline.swift`: guarded world reset.
 
-DuckDB stores the supported version list in `core.minecraft_server_versions`. Mod sources, update scans, scan results, release rows, client reports, and client inventory rows carry Minecraft/NeoForge version fields so staged versions can be prepared without polluting the live version data.
+## Operating constraints
 
-The Swift API exposes the supported version list at `/api/v1/minecraft/server-versions`. nginx proxies that endpoint to the server app, and the public monitor refreshes it every 5 seconds to render the switchable Minecraft version cards and links to version-specific pages such as `server-26.1.2.html` and `server-26.2.html`.
+- Keep Swift APIs bound to loopback and expose them through Caddy.
+- Keep release directories immutable.
+- Only the DuckDB version marked live may publish global current-release aliases.
+- Preserve provider throttling and compatibility gates.
+- Use dry-run for mod, version-bootstrap, migration, and world-reset investigation.
+- Require explicit operator approval for activation, live promotion, RCON, world reset, production migration, and service deployment.
 
-## Default Live Binding
-
-```text
-127.0.0.1:8787
-```
-
-nginx exposes the public routes and proxies application endpoints to this local binding.
-
-nginx exposes the public routes and proxies application endpoints to this local binding, including `/api/v1/control/*` for client live updates.
-
-## Useful Commands
-
-Smoke check:
-
-```text
-MCPummelchenModServer smoke --project-root /opt/pummelchen-swift/runtime
-```
-
-Seed and scan mod source URLs:
-
-```text
-MCPummelchenModServer mod-update-scan \
-  --project-root /opt/pummelchen-swift/runtime \
-  --duckdb /opt/pummelchen-swift/runtime/data/pummelchen.duckdb \
-  --minecraft-version 26.1.2 \
-  --loader neoforge \
-  --loader-version 26.1.2.76 \
-  --seed-from-project-data true \
-  --max-urls-per-window 5 \
-  --window-seconds 10
-```
-
-The scanner stores mod source URLs in DuckDB, supports multiple URLs per mod, and records each result before any update is considered for validation. With project-data seeding enabled it covers the website mod inventory, active release manifests, and rejected failed-mod rows, so the website can display real scan status for server mods, client mods, shaders, resource packs, configuration files, and failed candidates.
-
-Run API server:
-
-```text
-MCPummelchenModServer serve \
-  --project-root /opt/pummelchen-swift/runtime \
-  --host 127.0.0.1 \
-  --port 8787
-```
-
-## Systemd Service Shape
-
-Recommended service name:
-
-```text
-MCPummelchenModServer.service
-```
-
-Recommended service constraints:
-
-- Bind only to localhost.
-- Restart on failure.
-- Use a dedicated runtime directory.
-- Allow writes only to the runtime state directory.
-- Keep nginx as the public edge.
-
-## Runtime Directory
-
-Recommended live root:
-
-```text
-/opt/pummelchen-swift/runtime
-```
-
-Expected important subpaths:
-
-```text
-data/pummelchen.duckdb
-site/public
-site/public/downloads/current-release.json
-site/public/downloads/releases/<release-id>/client-sync-manifest.tsv
-```
-
-## Health Checks
-
-Local API:
-
-```text
-curl http://127.0.0.1:8787/api/v1/status
-```
-
-Through nginx:
-
-```text
-curl http://127.0.0.1/api/v1/status
-```
-
-Canonical public endpoint:
-
-```text
-curl https://pummelchen.91.99.176.243.nip.io/api/v1/status
-```
-
-Raw HTTP/IP access should redirect to the HTTPS hostname, not serve direct application content.
-
-## Live Service Notes
-
-- The Swift service binary is installed at `/opt/pummelchen-swift/bin/MCPummelchenModServer`.
-- The systemd service is `MCPummelchenModServer.service`.
-- The service starts the Minecraft NeoForge runtime when `PUMMELCHEN_MINECRAFT_AUTOSTART=true`.
-- RCON is intended to stay reachable only locally.
-- The public website and API are exposed by nginx, not directly by the Swift process.
+See [[Command Reference|Command-Reference]] for exact commands and [[Development Playbooks|Development-Playbooks]] for change procedures.

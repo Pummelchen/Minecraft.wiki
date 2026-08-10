@@ -1,139 +1,83 @@
 # Deployment
 
-This page describes the Swift/DuckDB deployment shape.
+Deployment changes are production-sensitive. The repository contains the intended Caddy and systemd configuration, but the live host remains external state. Review the target host, prepare rollback material, and obtain operator approval before installing or restarting services.
 
-## Repository Layout
+## Runtime layout
 
-```text
-Client App
-Server App
-Live Backup
-```
-
-## VPS Runtime Layout
-
-Recommended root:
+The tracked service files use these version roots:
 
 ```text
-/opt/pummelchen-swift
+/var/minecraftai/26.1.2
+/var/minecraftai/26.2
+/var/minecraftai/26.3
+/var/minecraftai/web/site/public
 ```
 
-Recommended subpaths:
+Each version root contains its own binary, environment file, runtime tree, and DuckDB database. Minecraft runtime directories are separate under `/var/minecraft_<version>`.
 
-```text
-/opt/pummelchen-swift/bin
-/opt/pummelchen-swift/runtime
-/opt/pummelchen-swift/runtime/data
-/opt/pummelchen-swift/runtime/site/public
+## Build
+
+Build the server package on the target platform. Paths contain spaces and must be quoted.
+
+```bash
+swift build -c release --package-path "Server App/MCPummelchenModServer" --product MCPummelchenModServer
 ```
 
-## Build Server Binary
+Do not copy a macOS server build to Debian. Do not include environment files, credentials, runtime databases, or generated release artifacts in Git.
 
-On Debian 13:
+## Caddy
 
-```text
-swift build -c release \
-  --package-path "/opt/pummelchen-swift/Server App/MCPummelchenModServer" \
-  --product MCPummelchenModServer
+Caddy is installed from the official Debian package. The packaged service remains the owner; the repository adds configuration and a hardening drop-in.
+
+Tracked inputs:
+
+- `Server App/caddy/Caddyfile`
+- `Server App/caddy/PummelchenRoutes.caddy`
+- `Server App/systemd/caddy.service.d/pummelchen-hardening.conf`
+- `Server App/caddy/site/public/`
+
+Candidate validation:
+
+```bash
+caddy fmt --diff "Server App/caddy/Caddyfile"
+caddy fmt --diff "Server App/caddy/PummelchenRoutes.caddy"
+caddy validate --config "Server App/caddy/Caddyfile"
+CADDY_BIN="$(command -v caddy)" python3 "Server App/caddy/Tests/test_edge.py"
 ```
 
-Install binary:
+Caddy manages public certificates automatically. Preserve its packaged service state and storage. The service account must be able to traverse and read `/var/minecraftai/web/site/public`.
 
-```text
-install -m 0755 \
-  "/opt/pummelchen-swift/Server App/MCPummelchenModServer/.build/release/MCPummelchenModServer" \
-  /opt/pummelchen-swift/bin/MCPummelchenModServer
+## systemd
+
+Tracked units:
+
+- `MCPummelchenModServer_26.1.2.service`
+- `MCPummelchenModServer_26.2.service`
+- `MCPummelchenModServer_26.3.service`
+- `MCPummelchenModUpdateScan.service`
+- `MCPummelchenModUpdateScan.timer`
+
+The 26.1.2 service has autostart and performance drop-ins. All server services are hardened and restricted to explicit writable paths. Preserve those boundaries unless a security review approves a change.
+
+Validate installed candidates with `systemd-analyze verify` before restart. Understand the `KillMode=process` dependency before changing update-scan or child-process behavior.
+
+## Post-deployment verification
+
+Verify all layers independently:
+
+```bash
+systemctl is-active caddy.service
+systemctl is-active MCPummelchenModServer_26.1.2.service
+systemctl is-active MCPummelchenModServer_26.2.service
+systemctl is-active MCPummelchenModServer_26.3.service
+curl --fail http://127.0.0.1:8787/api/v1/status
+curl --fail http://127.0.0.1:8788/api/v1/status
+curl --fail http://127.0.0.1:8789/api/v1/status
+curl --fail https://pummelchen.91.99.176.243.nip.io/api/v1/status
 ```
 
-## Smoke Test
+Also verify redirects, versioned API routing, current-release cache headers, a ranged static download, website assets, external HTTP/2 and HTTP/3 behavior, and relevant service logs. Command success alone is not deployment evidence.
 
-```text
-/opt/pummelchen-swift/bin/MCPummelchenModServer smoke \
-  --project-root /opt/pummelchen-swift/runtime
-```
+## Rollback
 
-## Release Activation
-
-The Swift server app owns release activation. An activated release updates:
-
-- `downloads/current-release.json`.
-- `downloads/current-release.txt`.
-- Root download links for the macOS DMG, client ZIP, MRPack, and checksum sidecars.
-- DuckDB-backed release history and update activity served by the Swift API.
-
-When a release includes `MCPummelchenModClient.dmg`, `current-release.json` must include both `dmg_url` and `dmg_sha256`. The macOS client uses those fields as the app self-update contract: it stages a verified replacement from the DMG, exits, installs the new app bundle, and relaunches itself when its bundle `PummelchenReleaseID` is older than the active server release.
-
-Every new `MCPummelchenModClient.dmg` must pass the DMG headless live-soak gate before release activation. The required report is:
-
-```text
-MCPummelchenModClient.dmg.headless-live-soak.json
-```
-
-Generate the report with the Swift runner:
-
-```text
-pummelchen-headless-soak --dmg <MCPummelchenModClient.dmg> --release-id <release_id> --server-address 91.99.176.243:25565
-```
-
-The runner mounts the DMG, copies the app into an isolated work directory, validates the app bundle, runs the bundled sync helper, verifies managed Java and NeoForge, prepares HeadlessMC plus HMC-Specifics, launches NeoForge with `--quickPlayMultiplayer`, scans logs/crash reports, and writes the release-gate report beside the DMG. HeadlessMC account/cache state persists in `~/Library/Application Support/Pummelchen/headlessmc`; the Minecraft game directory remains fresh for each soak. The built-in runner defaults to `--suppress-gui true`, does not ask HeadlessMC to display a GUI, and requests a small 320x240 window if the renderer still creates one. Use `--suppress-gui false` only for visual debugging. `--headless-command` remains available only as an override.
-
-For production DMG builds, set `PUMMELCHEN_RELEASE_ID` and `PUMMELCHEN_REQUIRE_HEADLESS_SOAK=true` so the build script runs this gate automatically and fails if it is not configured.
-
-The report must match the generated DMG SHA256 and prove that a clean install from the DMG repaired/installed Java, installed NeoForge, synced the client pack, created local DuckDB state, verified every managed file by SHA-256 and size, applied required shader/resource-pack/config defaults, added exactly one Pummelchen server entry, logged into `91.99.176.243:25565`, stayed connected for at least 60 seconds, and produced zero crash reports or fatal log entries. The Swift release pipeline rejects the release if this report is missing, does not contain `new_player_setup.status = passed`, or fails any required setup assertion.
-
-Build the Debian server binary on the VPS. Do not copy a macOS build to `/opt/pummelchen-swift/bin`.
-
-## Start Service
-
-```text
-systemctl enable --now MCPummelchenModServer.service
-```
-
-## Verify
-
-```text
-systemctl is-active MCPummelchenModServer.service
-systemctl is-active nginx.service
-curl http://127.0.0.1:8787/api/v1/status
-curl http://127.0.0.1/api/v1/status
-curl https://pummelchen.91.99.176.243.nip.io/api/v1/status
-curl https://pummelchen.91.99.176.243.nip.io/api/v1/control/info
-ss -lntup | grep -E ':(443|8787)'
-```
-
-## Public URLs
-
-```text
-https://pummelchen.91.99.176.243.nip.io/
-https://pummelchen.91.99.176.243.nip.io/api/v1/status
-https://pummelchen.91.99.176.243.nip.io/downloads/current-release.json
-```
-
-Raw HTTP/IP access is redirect-only. Application content is served from the HTTPS hostname.
-
-## Domain And TLS
-
-The live HTTPS hostname is:
-
-```text
-pummelchen.91.99.176.243.nip.io
-```
-
-The hostname resolves through nip.io to `91.99.176.243`. Do not use `pummelchen.nip.io` unless a real DNS record is added elsewhere; it does not resolve to the VPS.
-
-Certificate management:
-
-```text
-certbot certificates
-systemctl status certbot.timer --no-pager
-certbot renew --dry-run
-```
-
-nginx uses the full browser chain:
-
-```text
-/etc/letsencrypt/live/pummelchen.91.99.176.243.nip.io/fullchain.pem
-/etc/letsencrypt/live/pummelchen.91.99.176.243.nip.io/privkey.pem
-```
-
-The certificate currently expires on `2026-09-10` and is renewed by `certbot.timer`.
+Keep the previous binary, Caddy configuration, systemd files, and service state available before cutover. Never roll back by mutating an immutable release directory. Restore a previously validated release or deployment artifact through the normal operator process.

@@ -260,7 +260,7 @@ Single-version alternatives/options:
 - `--discovery-limit <n>`
 - `--limit <n>`
 
-The tracked systemd unit runs all-supported scanning without `--dry-run true` and temporarily stops the API service for exclusive writes.
+The tracked systemd unit runs a non-dry-run 26.1.2 scan against the dedicated 26.1.2 DuckDB and temporarily stops that version's Swift service for exclusive writes. Use `--all-supported true` only with a suitable multi-version project root; dedicated server apps require an explicit Minecraft version.
 
 ### Apply scanned updates
 

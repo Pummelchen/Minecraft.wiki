@@ -29,7 +29,7 @@ These playbooks describe project-specific procedures. They are not permission to
 9. Add success and error tests.
 10. Update website/client consumer.
 11. Add Caddy alias only if a compatibility JSON path is required.
-12. Update contracts/onboarding if public behavior changes.
+12. Update contracts and the relevant wiki pages if public behavior changes.
 
 ### Validation
 

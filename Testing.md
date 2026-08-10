@@ -395,7 +395,7 @@ No `.github/workflows` CI configuration was found during the scan. Therefore:
 - [ ] No production paths were used unintentionally.
 - [ ] No generated/binary artifacts were added.
 - [ ] No credentials/private runtime data appear in diff/logs.
-- [ ] Docs/onboarding refreshed if architecture/commands/contracts changed.
+- [ ] Repository documentation and relevant wiki pages updated if architecture, commands, or contracts changed.
 - [ ] Skipped acceptance/deployment checks are clearly listed.
 
 ## Evidence

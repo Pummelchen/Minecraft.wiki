@@ -9,8 +9,9 @@ This repository manages executable downloads, privileged services, a live Minecr
 | Repository access credentials | Git access tokens, deployment credentials | Never print, log, commit, write to generated docs, or embed in remotes. |
 | Client bootstrap/reporting credentials | `PUMMELCHEN_CLIENT_API_TOKEN`, optional bundled `client-api-token` | Use environment/private resource handling; never public metadata or diagnostics. |
 | Client identity secrets | intended `client_secret` / Keychain identity model in contracts | Never log or store in public DuckDB/site/release artifacts. |
+| Server-control credential | `PUMMELCHEN_SERVER_CONTROL_PASSWORD` | Runtime-only; required for the start/stop API and never suitable for client-visible configuration. |
 | RCON credential | `PUMMELCHEN_MINECRAFT_RCON_PASSWORD`, `--rcon-password` | Keep out of commands shared in issues/docs/history; restrict RCON to localhost/firewall. |
-| Server environment | `/etc/pummelchen-swift/server.env` | Runtime-only; do not reconstruct, copy, or commit values. |
+| Server environments | `/var/minecraftai/<version>/etc/server.env` | Runtime-only; do not reconstruct, copy, or commit values. |
 | TLS key material | Caddy-managed certificate storage on the production host | Never copy into repo or artifacts. |
 | Production DuckDB | runtime DB and backups | Contains operational/client/release/audit state; back up and use migrations. |
 | Executable artifacts | app, helper, DMG, ZIP, JAR, MRPACK | Verify source, size/SHA, bundle/native structure, and release gates. |
@@ -22,21 +23,21 @@ This is the most important unresolved security fact.
 
 ### Current source behavior
 
-- The API route switch handles control/client write endpoints without calling the former authorization guard.
+- Control-event creation, polling, and acknowledgement do not call `requireAuthorized`.
+- Client registration, heartbeat, sync-run, inventory, diagnostics, and defaults-report handlers do call `requireAuthorized`.
 - `ClientControlChannel` sends `X-Pummelchen-Client-ID` and adds `Authorization: Bearer ...` only when an optional token exists.
 - `ClientControlWatcher` can poll and acknowledge events without a token.
 - `ClientSyncEngine.report` still exits early when no token exists, so client status/inventory/defaults uploads are not attempted in that case.
-- `/api/v1/status` still derives a mode string from whether the server config has a token, despite route-level authorization no longer being enforced.
+- `/api/v1/status` derives a mode string from whether the server config has a token. That reflects client-report availability but does not describe the unauthenticated control-event routes.
 
 ### Current documentation behavior
 
 - `CLIENT_IDENTITY.md` describes authenticated write/report and control traffic using a client secret.
-- README/production wording still describes authenticated HTTPS control APIs.
 - DMG code still supports bundling a private bootstrap resource.
 
 ### Security implication
 
-Do not assume either “all client APIs are intentionally public” or “authentication is enforced.” The implementation is asymmetric and the docs are stale relative to code.
+Do not assume either “all client APIs are public” or “all client APIs are authenticated.” Client reporting is bearer-protected; the control-event channel is not.
 
 A proper change requires an explicit threat-model decision covering:
 
@@ -48,7 +49,7 @@ A proper change requires an explicit threat-model decision covering:
 6. Backward compatibility for tokenless clients.
 7. Status-mode semantics, tests, and documentation.
 
-Mark all opportunistic auth edits `needs_human_review`.
+Authentication changes require explicit security and operator review.
 
 ## 3. Public network boundary
 
@@ -398,3 +399,5 @@ Require explicit human security review for:
 - `Server App/MCPummelchenModShared/Sources/MCPummelchenModShared/ClientSyncManifest.swift`
 - `Server App/caddy/Caddyfile`
 - `Server App/systemd/MCPummelchenModServer_26.1.2.service`
+- `Server App/systemd/MCPummelchenModServer_26.2.service`
+- `Server App/systemd/MCPummelchenModServer_26.3.service`

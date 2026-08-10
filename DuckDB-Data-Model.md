@@ -101,4 +101,4 @@ The app keeps high-churn history bounded so the database stays small and predict
 
 The live server DuckDB should be backed up before every release activation and before any destructive Minecraft world operation.
 
-Current live backup copies are stored under the repository `Live Backup` folder and should also exist on the VPS backup path used by operations.
+The repository `Live Backup` folder contains a point-in-time production snapshot. It is sensitive recovery data and must not be assumed to match the current live database. Operators should maintain current backups on the approved VPS or off-host backup path.

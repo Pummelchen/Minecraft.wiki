@@ -1,16 +1,17 @@
 # Known Limitations and Open Decisions
 
-This file is intentionally explicit. Future agents should not “clean up” these items by guessing.
+This page records unresolved behavior, production-only facts, and policy decisions that must not be resolved by guesswork.
 
 ## Priority conflicts
 
 ### 1. Client/control API authentication
 
-**Status:** `conflicting`, `needs_human_review`, security-sensitive.
+**Status:** Conflicting and security-sensitive. Human review is required.
 
 **Current code evidence**
 
-- The API route switch no longer calls the former authorization guard for control/client write endpoints.
+- Control-event creation, polling, and acknowledgement do not call `requireAuthorized`.
+- Client registration and report handlers do call `requireAuthorized`.
 - `ClientControlWatcher` polls without requiring a token.
 - `ClientControlChannel` makes the token optional and sends Authorization only when present.
 - `ClientSyncEngine.report` still returns without uploading when a token is absent.
@@ -19,22 +20,21 @@ This file is intentionally explicit. Future agents should not “clean up” the
 **Documentation evidence**
 
 - `Server App/Docs/contracts/CLIENT_IDENTITY.md` says control and write/report traffic must authenticate with bearer client secrets.
-- README and production wording still refer to authenticated live update control APIs.
 - DMG code still supports a private bootstrap credential resource.
 
 **Why this matters**
 
-Current behavior creates an asymmetric state: control polling/acknowledgement and server write handlers can be reached without the client report path actually sending tokenless reports. The repository does not clearly establish the intended public/operator/client trust model after the auth-removal commit.
+Current behavior is asymmetric: client registration and reporting are bearer-protected, while control-event creation, polling, and acknowledgement are not. The repository does not clearly establish the intended public, operator, and client trust model for the control channel.
 
 **Required human decision**
 
-Define endpoint-by-endpoint authorization, enrollment/rotation/revocation, legacy-client compatibility, Caddy responsibilities, and status-mode semantics. Then update code, tests, contracts, README, and this onboarding system together.
+Define endpoint-by-endpoint authorization, enrollment, rotation, revocation, legacy-client compatibility, Caddy responsibilities, and status-mode semantics. Then update code, tests, contracts, README, and the relevant wiki pages together.
 
 ### 2. Server status `mode` field
 
 **Status:** `conflicting/stale`.
 
-`/api/v1/status` reports `read_only` when `clientAPIToken` is nil and `phase6_writes_enabled` otherwise. Current route handling no longer uses the token to gate the write endpoints, so the mode name may not represent actual capability or security.
+`/api/v1/status` reports `read_only` when `clientAPIToken` is nil and `phase6_writes_enabled` otherwise. The token gates client registration and reporting but not control-event routes, so the mode name does not describe the complete API authorization state.
 
 Do not build new logic on this field until its intended meaning is clarified.
 
@@ -105,14 +105,14 @@ These require current network validation and should not be hard-coded from stale
 
 ## Repository areas not exhaustively inspected
 
-The onboarding refresh performed a deep targeted scan of package manifests, entrypoints, central pipelines, shared contracts, DB docs/migrations, Caddy/systemd, website pages, and test inventory. The following were not exhaustively interpreted line by line:
+The documentation review covered package manifests, entrypoints, central pipelines, shared contracts, database migrations, Caddy, systemd, website pages, and test inventory. The following areas were not exhaustively interpreted line by line:
 
 - every helper/private method in very large server core and pipeline files;
 - all HTML/CSS/JavaScript implementation details on every page;
 - every SQL statement in every migration;
 - binary contents in `Live Backup/` and image assets;
 - the entire vendored DuckDB header;
-- external project wiki content.
+- every generated or production runtime artifact.
 
 Future task-specific work must inspect the exact current files rather than relying on this map.
 
@@ -122,16 +122,14 @@ Future task-specific work must inspect the exact current files rather than relyi
 
 No GitHub Actions workflow, dedicated lint command, or formatter configuration was found. Do not assume remote CI will run. If a workflow exists outside the inspected branch/path, update this file after verification.
 
-## Test and acceptance limitations
+## Documentation and acceptance boundaries
 
-- Documentation commands are source-derived unless their page explicitly records live execution evidence.
-- Native DuckDB availability was not verified in the artifact-generation environment.
-- macOS DMG/codesign builds were not run.
-- live Caddy/systemd/Minecraft/RCON checks were not run.
-- live headless soak was not run.
-- external provider scans were not run.
+- Documentation commands are source-derived unless a page explicitly records execution evidence.
+- Repository documentation does not prove native DuckDB availability on a particular host.
+- Static review does not prove macOS DMG signing, live Caddy/systemd/Minecraft/RCON behavior, headless soak results, or current provider responses.
+- Production and release evidence must identify the exact command, host context, artifact, and result.
 
-These are not failures; they are explicitly skipped validations.
+These boundaries prevent documentation from being mistaken for runtime or release evidence.
 
 ## Ambiguous ownership or policy
 
@@ -145,7 +143,7 @@ Code enforces gates, but the human role responsible for promoting staging to liv
 
 ### Backup retention policy
 
-Release retention has a code default, and README describes in-repo DB backups, but long-term backup retention, encryption, offsite storage, and restore testing are not specified.
+Release retention has a code default, and the repository contains one point-in-time database snapshot, but long-term backup retention, encryption, offsite storage, and restore testing are not specified.
 
 ### Provider source policy
 
@@ -159,9 +157,8 @@ The API models include client inventory, diagnostics, IP/log information, OS/arc
 
 | Statement/area | Why review is needed |
 |---|---|
-| README “authenticated HTTPS live update control APIs” | Current route code removed hard auth checks. |
-| `CLIENT_IDENTITY.md` “No unauthenticated client write APIs” | Contradicted by current route dispatch. |
-| Server status mode names | Tied to configured token, not actual route gating. |
+| `CLIENT_IDENTITY.md` authenticated control-traffic requirement | Control-event create, poll, and acknowledgement routes do not enforce the bearer guard. |
+| Server status mode names | Tied to the configured token; they describe client-report availability but not control-route authorization. |
 | Swift 6.3.2 host wording | Not a package toolchain pin. |
 | Hard-coded default URLs/version examples | May be bootstrap defaults rather than current production truth. |
 | Platform version examples | Minecraft versions and installer metadata are server/DB-driven and may evolve. |
@@ -192,7 +189,7 @@ Always obtain explicit direction for:
 - The repository behaves like a multi-component operations platform rather than a conventional monolith. This is inferred from the independent CLI/API/client/DB/edge/service surfaces.
 - The daily scan stop/restart pattern is intended to avoid DuckDB write contention. This is inferred from service documentation and command sequencing.
 - `Live Backup/` may contain sensitive operational/client data because it is a production DB snapshot; exact content was not inspected.
-- Some website field mappings may rely on API properties not captured in this onboarding summary; inspect JavaScript before changing payloads.
+- Some website field mappings may rely on API properties not summarized in the wiki; inspect the current JavaScript before changing payloads.
 
 ## Evidence
 
@@ -202,4 +199,4 @@ Always obtain explicit direction for:
 - `README.md`
 - package manifests and DuckDB README
 - Caddy/systemd tracked configuration
-- current onboarding diff and manifest
+- current wiki pages and repository documentation

@@ -45,6 +45,8 @@ The current server exposes these unversioned application routes behind each publ
 
 Client report handlers require `Authorization: Bearer <token>` and validate the client ID. The current control-event create, poll, and acknowledgement handlers do not call the same authorization guard, despite the client identity contract describing authenticated control traffic. Treat this as an unresolved security decision; do not silently change either side without reviewing all clients and deployment policy.
 
+`POST /api/v1/minecraft/server-control` uses a separate password from `PUMMELCHEN_SERVER_CONTROL_PASSWORD`. The handler accepts only `start` and `stop` for the configured version-specific systemd unit and compares the submitted password without early exit. Do not expose this credential in logs, documentation, or client-visible configuration.
+
 ## Release downloads
 
 Large files are served by Caddy from the public downloads tree, never through the control API. Mutable current-release pointers are not cached. Immutable release-directory artifacts receive long-lived immutable caching, while mutable top-level aliases use a short cache.

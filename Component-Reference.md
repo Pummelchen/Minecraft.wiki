@@ -791,6 +791,8 @@ Each card identifies ownership, interfaces, dependencies, invariants, tests, and
 **Key files**
 
 - `MCPummelchenModServer_26.1.2.service`
+- `MCPummelchenModServer_26.2.service`
+- `MCPummelchenModServer_26.3.service`
 - `MCPummelchenModServer_26.1.2.service.d/*.conf`
 - `MCPummelchenModUpdateScan.service`
 - `MCPummelchenModUpdateScan.timer`
@@ -805,7 +807,7 @@ Each card identifies ownership, interfaces, dependencies, invariants, tests, and
 **Dependencies**
 
 - version-specific `/var/minecraftai/<version>` runtime and binary trees
-- `/etc/pummelchen-swift/server.env`
+- version-specific `/var/minecraftai/<version>/etc/server.env`
 - systemctl, flock, iptables/ip6tables
 
 **Invariants**

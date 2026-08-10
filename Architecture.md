@@ -47,18 +47,17 @@ The system is deliberately split between **control/metadata traffic** and **larg
 
 The edge is a trust boundary: browser/client traffic is public; the Swift server is expected to remain locally bound behind Caddy.
 
-### 2.2 Swift server service
+### 2.2 Swift server services
 
-`MCPummelchenModServer_26.1.2.service` runs:
+The tracked deployment uses one isolated Swift service per Minecraft version:
 
-```text
-/var/minecraftai/26.1.2/bin/MCPummelchenModServer serve
-  --project-root /var/minecraftai/26.1.2/runtime
-  --host 127.0.0.1
-  --port 8787
-```
+| Unit | Project root | Loopback API |
+|---|---|---|
+| `MCPummelchenModServer_26.1.2.service` | `/var/minecraftai/26.1.2/runtime` | `127.0.0.1:8787` |
+| `MCPummelchenModServer_26.2.service` | `/var/minecraftai/26.2/runtime` | `127.0.0.1:8788` |
+| `MCPummelchenModServer_26.3.service` | `/var/minecraftai/26.3/runtime` | `127.0.0.1:8789` |
 
-The service is root-owned because it may supervise the Minecraft process and install local firewall rules. Hardening includes `NoNewPrivileges`, `PrivateTmp`, `ProtectHome`, `ProtectSystem=full`, `RestrictSUIDSGID`, and constrained `ReadWritePaths`. `KillMode=process` is significant: the service's Minecraft child process behavior is intentionally different from a conventional control-group kill.
+The services are root-owned because they may supervise Minecraft processes and install local firewall rules. Hardening includes `NoNewPrivileges`, `PrivateTmp`, `ProtectHome`, `ProtectSystem=full`, `RestrictSUIDSGID`, and constrained `ReadWritePaths`. `KillMode=process` is significant: the service's Minecraft child process behavior is intentionally different from a conventional control-group kill.
 
 ### 2.3 Minecraft supervisor
 
@@ -80,7 +79,7 @@ This creates a privilege and availability boundary. Changes to process ownership
 
 1. Stops the Swift server service.
 2. Acquires an `flock` lock.
-3. Runs `mod-update-scan --all-supported true` against the production DuckDB.
+3. Runs a dedicated 26.1.2 `mod-update-scan` against the 26.1.2 DuckDB.
 4. Enables project-data seeding and source-link discovery with configured throttles.
 5. Restarts the Swift server in `ExecStopPost`.
 
@@ -580,7 +579,7 @@ See [[Security]] for the detailed checklist.
 
 ### Authentication is unresolved
 
-Current route code accepts control/client writes without invoking the old authorization guard. Client control polling works without credentials, but client report upload still requires an optional token on the client side. Older contracts and README wording describe authenticated traffic. This is a real mismatch across trust boundaries.
+Current route code leaves control-event creation, polling, and acknowledgement outside the bearer authorization guard. Client registration and report endpoints do call `requireAuthorized`, and the client only attempts reports when a token is available. The client identity contract still describes authenticated control traffic, so the control channel remains inconsistent with the intended trust model.
 
 A future fix must explicitly decide:
 
@@ -628,4 +627,6 @@ Treat these as operator-observed facts, not repository facts.
 - `Server App/Docs/contracts/PRODUCTION_CONTRACTS.md`
 - `Server App/caddy/Caddyfile`
 - `Server App/systemd/MCPummelchenModServer_26.1.2.service`
+- `Server App/systemd/MCPummelchenModServer_26.2.service`
+- `Server App/systemd/MCPummelchenModServer_26.3.service`
 - `Server App/systemd/MCPummelchenModUpdateScan.service`

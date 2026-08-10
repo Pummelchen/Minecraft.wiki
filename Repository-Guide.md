@@ -252,9 +252,11 @@ Base: `Server App/systemd/`
 | Path | Role |
 |---|---|
 | `MCPummelchenModServer_26.1.2.service` | Root-owned Swift API/server supervisor service. |
+| `MCPummelchenModServer_26.2.service` | Isolated Swift API/server service for Minecraft 26.2. |
+| `MCPummelchenModServer_26.3.service` | Isolated Swift API/server service for Minecraft 26.3. |
 | `MCPummelchenModServer_26.1.2.service.d/minecraft-autostart.conf` | Enable Minecraft autostart and local RCON firewall behavior. |
 | `MCPummelchenModServer_26.1.2.service.d/performance.conf` | Raise service/process resource limits. |
-| `MCPummelchenModUpdateScan.service` | Stop API service, run exclusive all-supported scan under `flock`, restart API service. |
+| `MCPummelchenModUpdateScan.service` | Stop the 26.1.2 Swift service, run an exclusive 26.1.2 scan under `flock`, and restart that service. |
 | `MCPummelchenModUpdateScan.timer` | Daily 12:00 UTC update scan. |
 | `README.md` | Deployment and version-bootstrap notes. |
 

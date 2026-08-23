@@ -109,12 +109,29 @@ sudo apt update && sudo apt install caddy
 
 The development machine should track the same major version so edge tests exercise the behaviour production has.
 
-## Follow-ups owned by other projects
+## Who owns a routing entry
 
-Not urgent, and not for this repository to change:
+`/var/caddy/projects/` is an **assembly point**, not a directory this repository owns. Each project installs its own entry there as part of its own deploy, and `install.sh` writes only the entries this repository ships — it never removes others, so no project's deploy can clobber another's.
 
-- **RoomCAD** can drop its hand-rolled certificate renewal — the master now issues that hostname — and serve plain HTTP on loopback instead of terminating TLS a second time on 8443.
-- **RoomCAD and XAIOS** can bind loopback-only. Their ports 8443 and 8090 still answer directly from the internet, bypassing the edge and its TLS.
+This is not theoretical. RoomCAD's entry was kept here at first and went stale within a day: its own project migrated the service to loopback, added `flush_interval` for its server-sent-events endpoint, and added a `:8443` alias so previously shared links keep working. The copy here knew none of that. It has been removed; RoomCAD owns it.
+
+The XAIOS updater's entry is still here only because that project has no repository yet.
+
+## State of the three sites
+
+| | Server | Reachable directly? | Notes |
+|---|---|---|---|
+| MinecraftAI | `127.0.0.1:8801` | no | Placeholder until the engine exists |
+| RoomCAD | `127.0.0.1:8081` | no | Also answers on `:8443` through the master, for links shared before |
+| XAIOS updater | `:8090` | **yes, deliberately** | See below |
+
+All three send HSTS, `nosniff`, frame protection and a referrer policy, and none advertise their server software. RoomCAD adds its own CSP.
+
+**The updater's port stays open on purpose.** Until the edge existed it served plain HTTP on `:8090` with no TLS, so any device already in the field can only be fetching from that address — and the catalogs carry relative paths, so a device's base URL lives on the device and cannot be read from the server. Binding loopback would break a fleet silently, which is the worst failure mode available: firmware updates that simply stop.
+
+Access logging is now enabled there. Once it shows no external client for a sensible period, one line closes the port. Integrity does not depend on the transport in the meantime: catalog entries carry a sha256, a signature and a key, so a tampered artifact is rejected by the device however it arrived.
+
+**RoomCAD's session cookies survive the extra hop.** Its app marks the session cookie `Secure` based on `X-Forwarded-Proto`, and its Caddy now forwards the master's value explicitly. It also falls back to rejecting loopback hostnames, so the flag holds even if a future proxy change swallowed the header.
 
 ## What was already there
 

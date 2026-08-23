@@ -4,13 +4,7 @@
 
 ## Blocking
 
-### Cutting the master edge over
-
-The [master edge](Edge-and-TLS) is built and tested, but it only works once it owns ports 80 and 443 — and something else holds them today, serving other projects on this host.
-
-Needed before cutover: what is listening on 80 and 443, and every hostname it answers for. Each becomes a project fragment, either proxying to the incumbent on a loopback port or reimplemented in Caddy. The runbook is [`caddy/MIGRATION.md`](https://github.com/Pummelchen/MinecraftAI/blob/main/caddy/MIGRATION.md).
-
-This is the one step in the whole design that can take every site on the host offline, so it wants a window and a rehearsed rollback rather than a convenient moment.
+Nothing. The edge is live and the certificate question is closed.
 
 ## Shapes the design
 

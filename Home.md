@@ -45,7 +45,7 @@ No mod set reaches a live server until a throwaway session has proven it boots c
 | Decision | Choice |
 |---|---|
 | Language | Swift 6.3.3, one engine process for all versions and the website |
-| Web server | One master Caddy owning 80 and 443 for the host, routing by hostname. **Built and tested.** |
+| Web server | One master Caddy owning 80 and 443 for the host, routing by hostname to each project's own server. **Live.** |
 | Public address | `https://minecraft.91.99.176.243.nip.io` — no port, certificate automatic |
 | Concurrency | All three servers run continuously; tests are additional short-lived servers |
 | Conflict test depth | Boot plus idle soak — reach `Done (…)!`, clean logs, hold several minutes |
@@ -55,6 +55,6 @@ No mod set reaches a live server until a throwaway session has proven it boots c
 | Unit of validation | The modset, not the individual mod |
 | State store | Local SQLite in WAL mode via GRDB — not DuckDB |
 
-## Blocking
+## Live
 
-The master edge is built but not yet cut over. It must own ports 80 and 443, which another service holds today — see [Open Decisions](Open-Decisions) and [`caddy/MIGRATION.md`](https://github.com/Pummelchen/MinecraftAI/blob/main/caddy/MIGRATION.md).
+The [master edge](Edge-and-TLS) is deployed and serving <https://minecraft.91.99.176.243.nip.io> over HTTP/3 with an automatic Let's Encrypt certificate. Everything else on this wiki is still design.

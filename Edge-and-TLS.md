@@ -1,28 +1,33 @@
 # Edge and TLS
 
-> **Built.** Unlike the rest of this wiki, the edge configuration exists and is tested: [`caddy/`](https://github.com/Pummelchen/MinecraftAI/tree/main/caddy) in the repository. It has not yet been cut over on the VPS.
+> **Live.** Unlike the rest of this wiki, this is deployed and serving: [`caddy/`](https://github.com/Pummelchen/MinecraftAI/tree/main/caddy) in the repository, running from `/var/caddy` on the VPS.
 
-A **master Caddy** owns ports 80 and 443 for the whole host, terminates TLS and HTTP/3, and routes by Host header to each project. Latest Caddy from the official apt repository — not the Debian or Homebrew build, both of which lag.
+A **master Caddy** owns ports 80 and 443 for the whole host, terminates TLS and HTTP/3, and routes by Host header to each project's **own** web server. It holds no project's web configuration.
 
 ```
-:80 :443   master Caddy ──┬──▶ /var/minecraftai/web/site/public   (static)
-  TLS + h3                ├──▶ 127.0.0.1:8787                     (mod engine API)
-                          └──▶ 127.0.0.1:88xx                     (other /var/* projects)
+                        minecraft.*.nip.io ──▶ 127.0.0.1:8801  minecraftai-caddy
+:80 :443  master Caddy ─┬ roomcad.*.nip.io ──▶ 127.0.0.1:8443  roomcad-caddy (https)
+ TLS + h3               ├─── xaios.*.nip.io ──▶ 127.0.0.1:8090  xaios-caddy
+                        └─ <next>.*.nip.io  ──▶ 127.0.0.1:88xx  <next>'s own server
 ```
 
-## Why a master edge, and how it resolved the certificate problem
+All three hold real Let's Encrypt certificates, issued automatically via TLS-ALPN-01 now that one process owns 443. No ports in any URL.
 
-An earlier draft put Caddy on port 8877, because 80 and 443 were held by other services. That produced a hard blocker: **Let's Encrypt validates only on port 80 or port 443**, never a custom port, and DNS-01 was impossible because `nip.io` is a public wildcard resolver whose zone we do not control. All three ACME challenge types were closed at once, and Caddy could not obtain a certificate at all.
+## Why a master edge
 
-The master edge dissolves that rather than working around it. Ports 80 and 443 can only be held once, so whichever process holds them is the only one that can obtain certificates — centralising them means **every** project gets automatic HTTPS on a clean URL, instead of each fighting for a certificate none of them can get.
+Ports 80 and 443 can only be held once, and Let's Encrypt validates on nothing else — HTTP-01 needs 80, TLS-ALPN-01 needs 443, and DNS-01 is impossible because `nip.io` is a public wildcard resolver whose zone we do not control. So whichever process holds those ports is the only one on the host that can obtain a certificate.
 
-Consequences:
-
-- No `:8877` in any URL. The address is `https://minecraft.91.99.176.243.nip.io`.
-- No certificate files to copy, no renewal hooks, no coupling to another service's config.
-- The other `/var/*` projects that need a nip.io site get the same treatment for free.
+Before this, each project worked around that individually: RoomCAD served on 8443 with a certificate renewed by a hand-written script, and the XAIOS updater served plain HTTP on 8090 with no TLS at all. Centralising the two ports means **every** project gets automatic HTTPS on a clean URL instead.
 
 `nip.io` accepts arbitrary prefixes against one IP, so every project can have its own hostname on this host.
+
+## Why it is only a router
+
+The edge holds no project's web configuration. Roots, headers, cache policy, API routes and deploys all stay inside the project that owns them; an entry in `projects/` is four lines saying which hostname goes to which port.
+
+That boundary is not tidiness. This host previously ran one shared `/etc/caddy/Caddyfile` holding several projects' real configurations, and each project's deploy overwrote the others' — plus a certificate symlinked into a third project's tree that dangled when that tree was restructured. RoomCAD's own config documents the episode. A routing entry is not something a deploy rewrites, so that failure cannot recur.
+
+Each project keeps its own Caddy: own binary or the system one, own unix user, own storage, own admin socket, own systemd unit. MinecraftAI follows the same convention — see [`site/`](https://github.com/Pummelchen/MinecraftAI/tree/main/site).
 
 ## Layout
 
@@ -39,9 +44,13 @@ Consequences:
 
 Import paths are relative to the Caddyfile, so the same config validates from a checkout and runs from `/var/caddy`.
 
-## Three conventions that are load-bearing
+## Four conventions that are load-bearing
 
 **Environment indirection.** Paths, upstreams and hostnames use `{$VAR:default}`, with production values as the defaults. The overrides are what let the config be validated and exercised without root — and a config that can only be checked on the production host is a config nobody checks. This is v1's pattern, and it was one of the things v1 got right.
+
+**Forward the client's Host.** `header_up Host {host}` on every routing entry. Without it Caddy sends the dial address upstream, so a project whose own config matches a specific hostname matches nothing and returns a bare empty 200 — success status, no body, nothing logged as an error. RoomCAD hit exactly this during deployment; projects matching any host hide the bug entirely.
+
+**`bind` restricts the interface, not the site address.** Writing a site address as `127.0.0.1:8801` does *not* listen on loopback — Caddy reads the host part as a Host matcher and still binds all interfaces, answering only requests whose Host header is literally `127.0.0.1`. Use `bind 127.0.0.1` with a port-only address.
 
 **Order-sensitive directives go inside `route`.** Caddy sorts directives by its own standard order, not the order written. A `respond` guarding sensitive paths, placed beside `handle`, executes *after* `file_server` — serving the very files it exists to block, with a 200 and no error anywhere. This was a real bug in the first draft, caught by `test-edge.sh` rather than in production.
 
@@ -100,6 +109,13 @@ sudo apt update && sudo apt install caddy
 
 The development machine should track the same major version so edge tests exercise the behaviour production has.
 
-## Cutover
+## Follow-ups owned by other projects
 
-The master must actually own 80 and 443, so whatever holds them today has to be dealt with first. That is the one genuinely risky step in this design and it has its own runbook — see [`caddy/MIGRATION.md`](https://github.com/Pummelchen/MinecraftAI/blob/main/caddy/MIGRATION.md). Nothing in `install.sh` starts Caddy or touches a port.
+Not urgent, and not for this repository to change:
+
+- **RoomCAD** can drop its hand-rolled certificate renewal — the master now issues that hostname — and serve plain HTTP on loopback instead of terminating TLS a second time on 8443.
+- **RoomCAD and XAIOS** can bind loopback-only. Their ports 8443 and 8090 still answer directly from the internet, bypassing the edge and its TLS.
+
+## What was already there
+
+Reconnaissance found the premise wrong: ports 80 and 443 were not in use at all. **nginx** had held them, was already stopped, but was still *enabled* — it would have raced the edge for both ports on the next reboot. It is now disabled, left installed with its configuration intact.

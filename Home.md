@@ -1,47 +1,45 @@
 # MinecraftAI
 
-MinecraftAI is an operational platform for managing a large modded Minecraft environment across Debian servers and macOS clients. It discovers and evaluates mod updates, runs compatibility and smoke checks, creates immutable release artifacts, synchronizes clients, and records operational state in DuckDB.
+A mod release and conflict-validation system for three NeoForge Minecraft servers on a single 16 GB VPS.
 
-The project supports multiple Minecraft versions at the same time. Each version has an isolated Swift API service and Minecraft runtime. Caddy is the public HTTPS edge for the website, versioned APIs, and release downloads.
+> **Status: design stage.** Nothing described in this wiki is implemented. These pages record the intended architecture and the reasoning behind it, so that the decisions are reviewable before any code is written. Where a decision is still open it is marked as such rather than presented as settled.
 
-## Main capabilities
+## The problem this solves
 
-- Discover mods and dependencies from supported providers.
-- Evaluate compatibility before changing a release.
-- Run server smoke tests and macOS headless soak validation.
-- Build checksummed, immutable server and client releases.
-- Keep live and staging Minecraft versions separate.
-- Synchronize macOS clients while preserving local player data.
-- Manage supported Java and NeoForge client installations.
-- Record versions, releases, scans, client health, control events, and audit data in DuckDB.
-- Publish the public monitor and static release downloads through Caddy.
-- Supervise version-specific services with systemd.
+Three Minecraft versions — 26.1, 26.2 and 26.3 — each run NeoForge with roughly 300 mods, and each carries a different collection because mods do not all support every version.
 
-## Platform
+That much is bookkeeping. The real difficulty is that **mods individually compatible with a server version are frequently incompatible with each other.** A pair boots fine until a third mod joins them; a mixin collides; two mods claim the same registry ID. Mod metadata predicts only a fraction of this, so the only trustworthy verdict comes from booting a server with that exact set of files.
 
-- Server: Debian 13 on x86-64.
-- Client: macOS 26 on Apple Silicon.
-- Runtime: Swift 6.2, embedded DuckDB, Caddy, and systemd.
-- Public origin: `https://pummelchen.91.99.176.243.nip.io`.
-- Minecraft endpoints: `91.99.176.243:25565`, `:25566`, and `:25567` for the tracked 26.1.2, 26.2, and 26.3 services.
+No mod set reaches a live server until a throwaway session has proven it boots clean.
 
-## Documentation map
+## Three ideas the design rests on
 
-- [[Architecture]] explains process boundaries and end-to-end data flows.
-- [[Repository Guide|Repository-Guide]] maps packages, modules, migrations, deployment files, and generated artifacts.
-- [[Component Reference|Component-Reference]] describes the responsibilities and interfaces of each runtime component.
-- [[Command Reference|Command-Reference]] lists verified build, test, development, and operator commands.
-- [[Development Standards|Development-Standards]] records coding conventions and production invariants.
-- [[Development Playbooks|Development-Playbooks]] gives task-oriented procedures.
-- [[Testing]] describes test targets, fixtures, and validation expectations.
-- [[Security]] documents trust boundaries and unresolved security decisions.
-- [[Known Limitations and Open Decisions|Known-Limitations-and-Open-Decisions]] separates verified gaps from production-only unknowns.
-- [[Project Management|Project-Management]] records milestones, labels, workflow fields, evidence rules, and human approval gates.
-- [[Server App|Server-App]], [[Client App|Client-App]], [[DuckDB Data Model|DuckDB-Data-Model]], and [[API and Transport|API-and-Transport]] provide focused references.
-- [[Deployment]], [[Operations]], and [[Troubleshooting]] cover operator workflows.
+**Memory is one schedulable slot.** Three 300-mod servers need about 30 GB and the host has 16 GB. Rather than pretending otherwise, the design makes the scarcity explicit: servers sleep until a player wants them, and the conflict tester queues for the same slot. See [Memory Budget](Memory-Budget).
 
-## Safety boundary
+**The mod set is the unit, not the mod.** A mod is never validated alone — it is validated as part of a set. The exact file list is hashed into a *modset digest* that behaves like a lockfile, and verdicts, deployments and rollbacks all attach to that digest. See [Modset Model](Modset-Model).
 
-Release activation, live-version promotion, production database mutation, world reset, RCON, service deployment, secrets, and client update control are production-sensitive. Use dry-run or disposable state where available and obtain explicit operator approval before changing live systems.
+**Localize failures by bisecting the change.** The last validated set is proven good and you typically change six mods, not three hundred. Delta-debugging the change finds the culprit in about five boots. See [Bisection](Bisection).
 
-The wiki describes the repository and expected operation. Current source, package configuration, tracked Caddy/systemd configuration, and canonical DuckDB migrations remain the authoritative implementation.
+## Pages
+
+| Page | Contents |
+|---|---|
+| [Architecture](Architecture) | Components, operating model, filesystem layout |
+| [Memory Budget](Memory-Budget) | The binding constraint and its arithmetic |
+| [Modset Model](Modset-Model) | Digests, content store, conflict graph, state machine |
+| [Conflict Testing](Conflict-Testing) | The two detection tiers and the session lifecycle |
+| [Bisection](Bisection) | Fault localization and its cost model |
+| [Sheet Contract](Sheet-Contract) | Google Sheets column ownership |
+| [Website](Website) | Pages, API, and honest latency measurement |
+| [Deployment and Rollback](Deployment-and-Rollback) | The live gate and recovery |
+| [Open Decisions](Open-Decisions) | What is still undecided |
+| [v1 Archive](v1-Archive) | The retired implementation and what to keep from it |
+
+## Settled so far
+
+| Decision | Choice |
+|---|---|
+| Conflict test depth | Boot plus idle soak — reach `Done (…)!`, clean logs, hold several minutes |
+| Mod version resolution | Pin exact files; update only on explicit request |
+| Deploy authorization | Staging deploys itself; the live server waits for operator approval |
+| Concurrency | One resident server at a time, wake on join, stop when idle |

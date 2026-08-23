@@ -1,18 +1,25 @@
-* [[Home]]
-* [[Architecture]]
-* [[Repository Guide|Repository-Guide]]
-* [[Component Reference|Component-Reference]]
-* [[Command Reference|Command-Reference]]
-* [[Development Standards|Development-Standards]]
-* [[Development Playbooks|Development-Playbooks]]
-* [[Testing]]
-* [[Security]]
-* [[Known Limitations|Known-Limitations-and-Open-Decisions]]
-* [[Project Management|Project-Management]]
-* [[Server App|Server-App]]
-* [[Client App|Client-App]]
-* [[DuckDB Data Model|DuckDB-Data-Model]]
-* [[API and Transport|API-and-Transport]]
-* [[Deployment]]
-* [[Operations]]
-* [[Troubleshooting]]
+### MinecraftAI
+
+*Design stage — not implemented*
+
+**[Home](Home)**
+
+**Design**
+- [Architecture](Architecture)
+- [Memory Budget](Memory-Budget)
+- [Modset Model](Modset-Model)
+
+**Validation**
+- [Conflict Testing](Conflict-Testing)
+- [Bisection](Bisection)
+
+**Interfaces**
+- [Sheet Contract](Sheet-Contract)
+- [Website](Website)
+
+**Operations**
+- [Deployment and Rollback](Deployment-and-Rollback)
+
+**Reference**
+- [Open Decisions](Open-Decisions)
+- [v1 Archive](v1-Archive)

@@ -4,10 +4,10 @@
 
 ## Shape
 
-One Swift engine process handles all three Minecraft servers and the website. Caddy fronts it on port 8877. The Minecraft servers run under systemd units the engine generates.
+One Swift engine process handles all three Minecraft servers and the website. A master Caddy owning ports 80 and 443 for the whole host fronts it. The Minecraft servers run under systemd units the engine generates.
 
 ```
-              :8877                 127.0.0.1:8787
+           :80 :443                 127.0.0.1:8787
    browser ──▶ Caddy ──────────────▶ mod engine ──┬──▶ state DB (SQLite, WAL)
                                                   ├──▶ mod store (sha256)
                                                   ├──▶ Google Sheets
@@ -34,7 +34,7 @@ Ports are allocated from a configured range when a version is added, not assigne
 | **Minecraft servers** | One systemd-managed JVM per version, unit generated from a template. |
 | **Mod store** | Content-addressed jar storage. Server and test mod directories are hardlinks into it. |
 | **State database** | Local SQLite in WAL mode: versions, modsets, verdicts, conflict graph, deployment history. See [State Database](State-Database). |
-| **Caddy** | HTTPS on 8877 with HTTP/3, static site, one reverse-proxy route to the engine. See [Edge and TLS](Edge-and-TLS). |
+| **Caddy** | Master edge on 80 and 443 for the whole host, HTTP/3, routing by hostname. Serves the static site and proxies `/api/*` to the engine. See [Edge and TLS](Edge-and-TLS). |
 
 ### Why one engine rather than three
 

@@ -34,7 +34,7 @@ No mod set reaches a live server until a throwaway session has proven it boots c
 | [Conflict Testing](Conflict-Testing) | Detection tiers and session lifecycle |
 | [Bisection](Bisection) | Fault localization and its cost model |
 | [Sheet Contract](Sheet-Contract) | Google Sheets column ownership |
-| [Edge and TLS](Edge-and-TLS) | Caddy on 8877, HTTP/3, and the certificate problem |
+| [Edge and TLS](Edge-and-TLS) | The master Caddy edge, HTTP/3, and certificates. **Built.** |
 | [Website](Website) | Pages, API, honest latency measurement |
 | [Deployment and Rollback](Deployment-and-Rollback) | The live gate and recovery |
 | [Open Decisions](Open-Decisions) | What is still undecided |
@@ -45,8 +45,8 @@ No mod set reaches a live server until a throwaway session has proven it boots c
 | Decision | Choice |
 |---|---|
 | Language | Swift 6.3.3, one engine process for all versions and the website |
-| Web server | Latest Caddy on port 8877, HTTP/3 and QUIC enabled |
-| Public address | `pummelchen.91.99.176.243.nip.io` — port and certificate source still open |
+| Web server | One master Caddy owning 80 and 443 for the host, routing by hostname. **Built and tested.** |
+| Public address | `https://minecraft.91.99.176.243.nip.io` — no port, certificate automatic |
 | Concurrency | All three servers run continuously; tests are additional short-lived servers |
 | Conflict test depth | Boot plus idle soak — reach `Done (…)!`, clean logs, hold several minutes |
 | Mod version resolution | Pin exact files; update only on explicit request |
@@ -57,4 +57,4 @@ No mod set reaches a live server until a throwaway session has proven it boots c
 
 ## Blocking
 
-Caddy on 8877 **cannot obtain a Let's Encrypt certificate** for a `nip.io` hostname when ports 80 and 443 are both in use. All three ACME challenge types are closed. See [Edge and TLS](Edge-and-TLS) for the options and the recommendation.
+The master edge is built but not yet cut over. It must own ports 80 and 443, which another service holds today — see [Open Decisions](Open-Decisions) and [`caddy/MIGRATION.md`](https://github.com/Pummelchen/MinecraftAI/blob/main/caddy/MIGRATION.md).

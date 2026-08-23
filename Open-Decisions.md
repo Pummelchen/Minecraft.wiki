@@ -4,23 +4,13 @@
 
 ## Blocking
 
-### How does Caddy get a TLS certificate?
+### Cutting the master edge over
 
-Ports 80 and 443 are held by other services and the public hostname is under `nip.io`, so **all three ACME challenge types are unavailable**: HTTP-01 needs port 80, TLS-ALPN-01 needs port 443, and DNS-01 needs a TXT record in a zone we do not control.
+The [master edge](Edge-and-TLS) is built and tested, but it only works once it owns ports 80 and 443 — and something else holds them today, serving other projects on this host.
 
-Caddy on 8877 therefore cannot obtain this certificate itself. The options, ranked in [Edge and TLS](Edge-and-TLS):
+Needed before cutover: what is listening on 80 and 443, and every hostname it answers for. Each becomes a project fragment, either proxying to the incumbent on a loopback port or reimplemented in Caddy. The runbook is [`caddy/MIGRATION.md`](https://github.com/Pummelchen/MinecraftAI/blob/main/caddy/MIGRATION.md).
 
-1. **Use a domain we control** and issue via DNS-01 — removes the problem permanently and gives players an address without a raw IP in it.
-2. **Borrow a certificate** from whatever owns 443 and point Caddy at the files, with a reload hook on renewal.
-3. **Proxy the ACME challenge path** from port 80 — viable, but couples our renewal to another service's configuration.
-
-Nothing serves HTTPS until this is decided.
-
-### Does the public URL carry a port?
-
-`https://pummelchen.91.99.176.243.nip.io` resolves to port 443, which belongs to another service. The working address is `https://pummelchen.91.99.176.243.nip.io:8877` unless something on 443 forwards to us.
-
-A URL with a port in it is a URL players mistype. Worth deciding deliberately rather than discovering after the site is announced.
+This is the one step in the whole design that can take every site on the host offline, so it wants a window and a rehearsed rollback rather than a convenient moment.
 
 ## Shapes the design
 
@@ -37,6 +27,10 @@ Cheap to add and easy to ignore; worth it only if you find yourself checking pro
 ### Which version starts as live?
 
 The live role is a column and `version promote` moves it, so this is a starting value rather than an architectural choice — but it needs setting before the deploy gate means anything.
+
+### Is `nip.io` on the Public Suffix List?
+
+Determines whether each project hostname gets its own Let's Encrypt rate-limit bucket or they all share one with every nip.io user worldwide. Believed listed, but worth confirming before many projects depend on it — and an argument for a real domain with a wildcard certificate if the project count grows.
 
 ## Low stakes
 
@@ -56,7 +50,7 @@ Recorded here so they are not relitigated:
 |---|---|
 | Language | Swift 6.3.3 |
 | Process model | One engine for all versions and the website, not one service per version |
-| Web server | Latest Caddy from the official apt repository, port 8877, HTTP/3 and QUIC |
+| Web server | Latest Caddy from the official apt repository. One master edge owning 80 and 443 for the whole host, HTTP/3 and QUIC, routing by hostname to each project. |
 | Concurrency | All three servers run continuously |
 | Conflict test depth | Boot plus idle soak. RCON smoke is a possible later tier; client soak is out of scope. |
 | Version resolution | Pin exact files; update only on explicit request |
@@ -65,4 +59,5 @@ Recorded here so they are not relitigated:
 | Unit of validation | The modset, not the individual mod |
 | Server status source | Server List Ping against each server, not engine self-reporting |
 | State store | Local SQLite in WAL mode via GRDB. WAL lets website reads run without blocking the reconciliation loop. DuckDB is a poor fit for small write-frequent state and a native-linkage burden. |
+| Public address | `https://minecraft.91.99.176.243.nip.io` — no port, because the master owns 443. |
 | Version handling | Data in a table. No version string in source, config, units, routes or the site. |

@@ -1,126 +1,95 @@
 # Edge and TLS
 
-> **Design stage.** Nothing here is implemented.
+> **Built.** Unlike the rest of this wiki, the edge configuration exists and is tested: [`caddy/`](https://github.com/Pummelchen/MinecraftAI/tree/main/caddy) in the repository. It has not yet been cut over on the VPS.
 
-Caddy is the web server, on **port 8877**, because ports 80 and 443 belong to other services on this VPS. Latest Caddy from the official apt repository — not a distribution or Homebrew build, both of which lag.
-
-## The certificate problem
-
-This is the one genuinely hard constraint in the deployment, and it needs solving before anything else on this page matters.
-
-**Let's Encrypt will not validate on port 8877.** It offers exactly three challenge types, and all three are closed here:
-
-| Challenge | Requires | Status |
-|---|---|---|
-| HTTP-01 | Inbound on **port 80** | Taken by another service |
-| TLS-ALPN-01 | Inbound on **port 443** | Taken by another service |
-| DNS-01 | A TXT record at `_acme-challenge.<domain>` | **Impossible** — `nip.io` is not our DNS zone |
-
-The `nip.io` address is what makes this a dead end rather than an inconvenience. It is a public wildcard resolver that maps `pummelchen.91.99.176.243.nip.io` to the embedded IP; nobody outside its operators can publish records under it. Every DNS-based workaround is therefore unavailable, no matter which ACME client is used.
-
-So Caddy cannot obtain this certificate itself. It has to be given one.
-
-## Options, ranked
-
-### 1. Use a domain we control — recommended
-
-Point a real domain at the VPS and issue via **DNS-01** through its provider. Caddy on 8877 then renews its own certificate with no dependency on ports 80 or 443 at all.
-
-This removes the entire class of problem permanently rather than working around it, costs a few euros a year, and produces a URL players can actually remember. It also ends the awkwardness of a public site whose address contains a raw IP.
-
-### 2. Borrow a certificate from whatever owns 443 — works today
-
-Whatever already holds 443 is presumably renewing certificates for its own hostnames. Have it also issue for `pummelchen.91.99.176.243.nip.io`, and point Caddy at the resulting files:
+A **master Caddy** owns ports 80 and 443 for the whole host, terminates TLS and HTTP/3, and routes by Host header to each project. Latest Caddy from the official apt repository — not the Debian or Homebrew build, both of which lag.
 
 ```
-tls /etc/pummelchen/tls/cert.pem /etc/pummelchen/tls/key.pem
+:80 :443   master Caddy ──┬──▶ /var/minecraftai/web/site/public   (static)
+  TLS + h3                ├──▶ 127.0.0.1:8787                     (mod engine API)
+                          └──▶ 127.0.0.1:88xx                     (other /var/* projects)
 ```
 
-Caddy serves TLS on 8877, including HTTP/3, using a certificate it did not obtain. **Caddy does not watch certificate files for changes**, so renewal must trigger `caddy reload` — a deploy hook or a systemd path unit watching the certificate. Without that, the site silently serves an expired certificate at the next renewal.
+## Why a master edge, and how it resolved the certificate problem
 
-### 3. Proxy the ACME challenge path — fiddly but viable
+An earlier draft put Caddy on port 8877, because 80 and 443 were held by other services. That produced a hard blocker: **Let's Encrypt validates only on port 80 or port 443**, never a custom port, and DNS-01 was impossible because `nip.io` is a public wildcard resolver whose zone we do not control. All three ACME challenge types were closed at once, and Caddy could not obtain a certificate at all.
 
-Configure whatever owns port 80 to forward `/.well-known/acme-challenge/*` for this hostname to Caddy, and set Caddy's global `http_port` to the port it forwards to. Caddy then solves HTTP-01 itself.
+The master edge dissolves that rather than working around it. Ports 80 and 443 can only be held once, so whichever process holds them is the only one that can obtain certificates — centralising them means **every** project gets automatic HTTPS on a clean URL, instead of each fighting for a certificate none of them can get.
 
-This works, but it couples our certificate renewal to another service's configuration, and it fails quietly if that configuration is ever changed by someone who does not know why the route exists.
+Consequences:
 
-### Not acceptable
+- No `:8877` in any URL. The address is `https://minecraft.91.99.176.243.nip.io`.
+- No certificate files to copy, no renewal hooks, no coupling to another service's config.
+- The other `/var/*` projects that need a nip.io site get the same treatment for free.
 
-`tls internal` issues from Caddy's own CA. Every visitor gets a browser warning. Fine for local tests, never for a player-facing site.
+`nip.io` accepts arbitrary prefixes against one IP, so every project can have its own hostname on this host.
 
-## The URL needs a port
+## Layout
 
-Stated plainly because it conflicts with the address as given: `https://pummelchen.91.99.176.243.nip.io` resolves to **port 443**, which is another service. The working address is:
+| Path | Purpose |
+|---|---|
+| `caddy/Caddyfile` | Master config: global options and one import. Adding a project never edits it. |
+| `caddy/projects/*.caddy` | One fragment per project, owned by that project. |
+| `caddy/projects/EXAMPLE.caddy.template` | Starting point for a new project. |
+| `caddy/systemd/caddy.service.d/override.conf` | Points the packaged unit at `/var/caddy`. |
+| `caddy/scripts/validate.sh` | Validates master and every fragment. No root. |
+| `caddy/scripts/test-edge.sh` | Runs the real config against a scratch root and stub API. No root. |
+| `caddy/scripts/install.sh` | Stages onto the VPS. Starts nothing, takes no port. |
+| `caddy/MIGRATION.md` | Taking 80 and 443 from whatever holds them now. |
 
-```
-https://pummelchen.91.99.176.243.nip.io:8877
-```
+Import paths are relative to the Caddyfile, so the same config validates from a checkout and runs from `/var/caddy`.
 
-The clean, port-free URL is only achievable if something on 443 forwards to us, or if option 1 is taken and that domain's 443 is ours. Worth deciding deliberately — a URL with a port in it is a URL players will mistype.
+## Three conventions that are load-bearing
+
+**Environment indirection.** Paths, upstreams and hostnames use `{$VAR:default}`, with production values as the defaults. The overrides are what let the config be validated and exercised without root — and a config that can only be checked on the production host is a config nobody checks. This is v1's pattern, and it was one of the things v1 got right.
+
+**Order-sensitive directives go inside `route`.** Caddy sorts directives by its own standard order, not the order written. A `respond` guarding sensitive paths, placed beside `handle`, executes *after* `file_server` — serving the very files it exists to block, with a 200 and no error anywhere. This was a real bug in the first draft, caught by `test-edge.sh` rather than in production.
+
+**Only the master does TLS.** A project running its own Caddy needs `auto_https off`, or it attempts ACME, fails because it cannot bind 80 or 443, and retries forever.
 
 ## HTTP/3 and QUIC
 
-HTTP/3 is enabled by default in Caddy 2.6 and later; the old `experimental_http3` flag no longer exists. Being explicit costs nothing:
-
-```
-{
-	servers {
-		protocols h1 h2 h3
-	}
-}
-```
+Enabled by default in Caddy 2.6 and later; the old `experimental_http3` flag no longer exists. Set explicitly in the master's global options so it survives review.
 
 Two operational requirements that are easy to miss:
 
-- **UDP 8877 must be open** in the firewall. HTTP/3 runs over QUIC on UDP, on the same port number as the TCP listener. Opening only TCP produces a site that works while silently never using HTTP/3.
-- **The first request is always TCP.** The browser learns about HTTP/3 from the `Alt-Svc` header on that first response and upgrades subsequent connections. There is no way to skip the TCP handshake on a cold visit.
+- **UDP 443 must be open** in the firewall. QUIC runs over UDP on the same port number as the TCP listener. Opening only TCP produces a site that works while silently never using HTTP/3.
+- **The first request is always TCP.** The browser learns about HTTP/3 from the `Alt-Svc` header on that response and upgrades afterwards.
 
-HTTP/3 on a non-standard port is otherwise unremarkable — QUIC carries the port in the same way TCP does.
+Verify with:
 
-## Configuration shape
-
-```
-{
-	servers {
-		protocols h1 h2 h3
-	}
-}
-
-https://pummelchen.91.99.176.243.nip.io:8877 {
-	tls /etc/pummelchen/tls/cert.pem /etc/pummelchen/tls/key.pem
-
-	encode zstd gzip
-
-	header {
-		-Server
-		Strict-Transport-Security "max-age=31536000"
-		X-Content-Type-Options "nosniff"
-		X-Frame-Options "DENY"
-		Referrer-Policy "no-referrer"
-	}
-
-	handle /api/* {
-		header Cache-Control "no-store, max-age=0"
-		reverse_proxy 127.0.0.1:8787
-	}
-
-	handle {
-		root * /var/minecraftai/web/site/public
-		try_files {path} {path}/ /index.html
-		file_server
-	}
-}
+```sh
+curl -sS --http3 -o /dev/null -w '%{http_version}\n' https://minecraft.91.99.176.243.nip.io
 ```
 
-One reverse-proxy target, not three. The engine serves every Minecraft version from a single loopback API, so adding a version changes no Caddy configuration at all — see [Adding a Version](Adding-a-Version).
+## Adding a project
 
-The security headers, the `no-store` policy on API responses and the blocking of sensitive file patterns are carried over from v1, whose edge test suite is worth resurrecting as the starting point for this one.
+No window and no risk:
+
+```sh
+cp EXAMPLE.caddy.template /var/caddy/projects/myproject.caddy
+sudo systemctl reload caddy
+```
+
+A reload with an invalid config **fails and keeps the running config**, so a bad fragment is a failed deploy rather than an outage.
+
+## Does a project need its own Caddy?
+
+Usually not. A fragment can serve static files and proxy an app directly, which is what `minecraftai.caddy` does — the mod site is static files plus one API route, and a second Caddy would add a process and a hop for nothing.
+
+A dedicated instance earns its place when a project needs its own cache and header policy, independent reloads, a pinned Caddy version, or runs in a container. Decide per project rather than as a rule.
+
+## Certificate rate limits
+
+Let's Encrypt allows 50 certificates per registered domain per week. That is comfortable only if `nip.io` is on the Public Suffix List, making each `<name>.nip.io` its own registered domain rather than all of them sharing a single bucket with every nip.io user in the world.
+
+It is believed to be listed — that is why nip.io works with Let's Encrypt at all — but **verify before a dozen projects depend on it.** And do not enable `on_demand_tls` without an `ask` endpoint: every hostname under `*.91.99.176.243.nip.io` points at this host, so anyone could trigger issuance with an arbitrary SNI and exhaust the limit.
+
+The durable answer, if the project count keeps growing, is a domain we control plus a **wildcard certificate via DNS-01**: one certificate covering everything, no per-hostname issuance, no rate-limit exposure, and no raw IP in any URL a person has to type.
 
 ## Installing latest Caddy
 
-Debian's packaged Caddy and Homebrew's both lag behind release. Use the official repository so HTTP/3 fixes and QUIC improvements arrive:
-
-```bash
+```sh
 sudo apt install -y debian-keyring debian-archive-keyring apt-transport-https curl
 curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' \
   | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
@@ -129,4 +98,8 @@ curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' \
 sudo apt update && sudo apt install caddy
 ```
 
-The development machine should pin the same major version, so edge tests exercise the behaviour production actually has.
+The development machine should track the same major version so edge tests exercise the behaviour production has.
+
+## Cutover
+
+The master must actually own 80 and 443, so whatever holds them today has to be dealt with first. That is the one genuinely risky step in this design and it has its own runbook — see [`caddy/MIGRATION.md`](https://github.com/Pummelchen/MinecraftAI/blob/main/caddy/MIGRATION.md). Nothing in `install.sh` starts Caddy or touches a port.

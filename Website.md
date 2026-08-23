@@ -2,7 +2,7 @@
 
 > **Design stage.** Nothing here is implemented.
 
-Served by Caddy over HTTPS on port 8877, with HTTP/3. Static pages plus a small read-only API proxied to the engine on loopback. See [Edge and TLS](Edge-and-TLS) for the certificate constraint and the port consequences.
+Served over HTTPS with HTTP/3 by the master Caddy edge at `https://minecraft.91.99.176.243.nip.io`. Static pages plus a small read-only API proxied to the engine on loopback. See [Edge and TLS](Edge-and-TLS).
 
 ## What it shows
 

@@ -31,6 +31,22 @@ Hash that list and you get a **modset digest** naming it: `26.2@a4f19c…`. It b
 
 That last row is the point. There is no way to quietly change a mod file and keep a validation verdict, because the verdict is bound to the exact bytes of the whole set.
 
+## Configs are part of the unit, or the digest is a lie
+
+A modset that names only jars is not reproducible. Mods generate configuration on first boot, and that configuration changes what the server does — including, sometimes, whether two mods conflict at all. Two servers running byte-identical jars with different configs are not running the same thing.
+
+The trap is that config files are *generated*, so they cannot simply be version-controlled: a mod update rewrites its own file, adds new keys, and sometimes resets values the operator deliberately changed.
+
+The workable split is **generated defaults versus operator overrides**:
+
+- Booting a modset produces a default config tree. That is an output, captured from a test session, not something anyone edits.
+- Anything deliberately changed lives in a small, hand-maintained overrides set — the handful of files and keys that actually matter.
+- Deploying means: let the mods generate their defaults, then apply the overrides on top.
+
+The modset digest covers the jars **and** the overrides. A config change is therefore a new digest that has never been validated, which is correct — a config change can absolutely break a boot.
+
+This also survives mod updates cleanly. The new version regenerates its own defaults; the overrides are reapplied on top; anything the update removed shows up as an override that no longer applies, which is a report rather than a silent loss.
+
 ## The content-addressed store
 
 Jars live once at `/var/minecraftai/shared/store/<sha256>.jar`. Every server `mods/` directory and every test scratch directory is built from **hardlinks** into that store.

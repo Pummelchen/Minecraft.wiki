@@ -62,6 +62,28 @@ Three rules:
 - **Never bind a public port.** Test servers are loopback-only and offline-mode.
 - **Limits are enforced by cgroup, not by convention.** This is not about rationing capacity; it is about a mod that leaks or spins never being able to take a live server down with it.
 
+## Closing the gameplay gap without paying for it
+
+Boot-plus-idle-soak proves a set loads and survives unattended. It cannot prove that gameplay works — and buying that proof up front, by scripting play or running real clients, makes every bisection round enormously expensive.
+
+The cheaper route is to harvest the evidence players generate anyway.
+
+**Live crash reports are free bisection input.** When a server crashes it writes `crash-reports/crash-*.txt`, and NeoForge reports usually name the offending mod in the stack trace or the mod list section. The engine watches that directory on every live server. A new crash report is parsed, attributed to a mod where possible, and attached to the deployed digest.
+
+That turns a player-visible failure into a specific, actionable record: *this digest crashed, this mod appears in the trace, here is the report*. Where the attribution is confident, it can propose a quarantine and a re-plan without the offending mod. Where it is not, it is still a bug report with the exact set attached — which is far more than "someone said it crashed last week".
+
+**Player reports carry the digest.** A report submitted through the site records which version and which digest was deployed at that moment. Bug reports against modpacks are usually useless because nobody knows what was installed; this makes that question answerable by construction.
+
+Neither of these is a test. They are a feedback loop that costs nothing to run and improves the conflict graph with exactly the failures boot validation misses.
+
+## Testing the tester
+
+A validation harness that silently stops detecting failures is worse than no harness, because everything it passes is believed. This is a normal way for such systems to rot: a log format changes, a pattern stops matching, and every run goes green forever.
+
+The guard is a **canary**: periodically run a set containing a pair already proven incompatible, and assert the run **fails**. If a known-bad set passes, the detector is broken and the results since the last successful canary are suspect.
+
+Cheap — one boot on a schedule — and it is the only thing standing between a broken matcher and months of false confidence.
+
 ## Scheduling
 
 Tests run on demand, several at a time, capped at a configured number of concurrent sessions. The cap exists so a large bisection campaign cannot spawn sessions without limit, not because capacity is scarce.

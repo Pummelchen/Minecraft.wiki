@@ -2,7 +2,7 @@
 
 > **Design stage.** Nothing here is implemented.
 
-Served by Caddy over HTTPS. Static pages plus a small read-only API on loopback.
+Served by Caddy over HTTPS on port 8877, with HTTP/3. Static pages plus a small read-only API proxied to the engine on loopback. See [Edge and TLS](Edge-and-TLS) for the certificate constraint and the port consequences.
 
 ## What it shows
 
@@ -54,9 +54,11 @@ Read-only, no authentication, no client writes. Everything it exposes is already
 
 | Endpoint | Returns |
 |---|---|
-| `GET /api/versions` | The three Minecraft versions with state, player count, uptime |
-| `GET /api/versions/{v}/mods` | Deployed mod list with name, category, source URL |
-| `GET /api/ping` | `204`, with `Server-Timing` |
+| `GET /api/v1/versions` | Every version with role, state, player count, uptime |
+| `GET /api/v1/versions/{version}/mods` | Deployed mod list with name, category, source URL |
+| `GET /api/v1/ping` | `204`, with `Server-Timing` |
+
+The version selector is rendered from `/api/v1/versions` rather than hard-coded, so a version added to the table appears on the site without a code change. v1 shipped hand-written pages for 26.1.2 and 26.2 and never got one for 26.3 — a fully configured version invisible on its own website.
 
 v1 had an authentication asymmetry — client endpoints required a bearer token while control endpoints did not — which contradicted its own written contract. Keeping this API strictly read-only and unauthenticated avoids reintroducing that class of problem: there is no privileged operation to accidentally leave unguarded.
 

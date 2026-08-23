@@ -2,47 +2,53 @@
 
 > **Design stage.** Nothing here is implemented.
 
-## Operating model
+## Shape
 
-All three servers run concurrently and stay up. Each binds its own Minecraft port directly:
+One Swift engine process handles all three Minecraft servers and the website. Caddy fronts it on port 8877. The Minecraft servers run under systemd units the engine generates.
 
-| Minecraft version | Minecraft port | Manager API |
+```
+              :8877                 127.0.0.1:8787
+   browser ──▶ Caddy ──────────────▶ mod engine ──┬──▶ state DB (SQLite)
+                                                  ├──▶ mod store (sha256)
+                                                  ├──▶ Google Sheets
+                                                  └──▶ test sessions
+
+   player  ──▶ :25565 / :25566 / :25567  (Minecraft servers, systemd)
+```
+
+Nothing sits between a player and their server. All three servers run continuously.
+
+| Minecraft version | Minecraft port | Role |
 |---|---|---|
-| 26.1 | 25565 | 127.0.0.1:8787 |
-| 26.2 | 25566 | 127.0.0.1:8788 |
-| 26.3 | 25567 | 127.0.0.1:8789 |
+| 26.1 | 25565 | from the version table |
+| 26.2 | 25566 | from the version table |
+| 26.3 | 25567 | from the version table |
 
-Players connect to whichever version they want, whenever they want. There is no wake-on-join, no sleeping state and no contention between versions — this host has already been shown to carry all three.
-
-Conflict-test sessions are additional short-lived servers on scratch ports. They start when there is something to validate and are destroyed afterwards.
+Ports are allocated from a configured range when a version is added, not assigned by hand. Roles live in a column — see [Adding a Version](Adding-a-Version).
 
 ## Components
 
-| Component | Responsibility | Scope |
-|---|---|---|
-| **Manager** | Reconciles the sheet against reality: ingest, resolve, static-check, propose, validate, deploy, write back. Supervises its Minecraft server. | Per version |
-| **Test runner** | Boots candidate sets in throwaway sessions, judges them, destroys the directories. Runs several concurrently. | Shared |
-| **Mod store** | Content-addressed jar storage. All server and test mod directories are hardlinks into it. | Shared |
-| **State database** | Modsets, verdicts, conflict graph, deployment history. | Shared |
-| **Caddy** | Public HTTPS, static website, read-only API. | Shared |
+| Component | Responsibility |
+|---|---|
+| **Mod engine** | One Swift 6.3.3 process: reconciliation for every version, the website API, conflict-test scheduling, Minecraft supervision. See [Engine](Engine). |
+| **Minecraft servers** | One systemd-managed JVM per version, unit generated from a template. |
+| **Mod store** | Content-addressed jar storage. Server and test mod directories are hardlinks into it. |
+| **State database** | SQLite: versions, modsets, verdicts, conflict graph, deployment history. |
+| **Caddy** | HTTPS on 8877 with HTTP/3, static site, one reverse-proxy route to the engine. See [Edge and TLS](Edge-and-TLS). |
 
-Per-version state is isolated under `/var/minecraftai/26.x`. The store, state database and website are shared because the data they hold spans versions — the same jar often serves two Minecraft versions, and the conflict graph is most useful when it accumulates across all of them.
+### Why one engine rather than three
 
-## Request paths
+v1 ran three Swift services on three loopback ports, one per Minecraft version. That meant three systemd units, three Caddy route blocks, three copies of every fix, and nowhere to put logic spanning versions — the conflict graph is worth far more when it accumulates across all of them.
 
-**A player joining.** Client connects directly to the version's port. No proxy in the path.
+Collapsing to one process means a new Minecraft version adds **no service and no Caddy configuration**. It adds a row.
 
-**A visitor browsing.** Browser → Caddy (443) → manager API on loopback. The site is static; only the status and mod-list endpoints are dynamic.
-
-**A validation run.** Manager → test runner → verdict recorded → sheet written back.
-
-Managers bind to loopback only, behind Caddy. That boundary is worth keeping from v1: nothing but Caddy and the Minecraft servers themselves should listen on a public interface.
+The Minecraft servers stay under systemd rather than becoming engine children, because they are long-lived JVMs that must survive an engine restart. The engine generates their units instead of requiring them to be written by hand.
 
 ## Server status
 
-The website needs to show which servers are up. Rather than each manager reporting its own state — which fails exactly when the thing you want to detect has gone wrong — status is read by **querying each Minecraft server directly** over the Server List Ping protocol on loopback.
+The website shows which servers are up. Status is read by **querying each Minecraft server over the Server List Ping protocol** on loopback, not by the engine reporting on itself.
 
-That single query returns liveness, player count, maximum players and the MOTD, and it exercises the same path a real client uses. A server that has hung in a way that still satisfies a manager's internal health check will fail this one.
+One query returns liveness, player count, maximum players and the MOTD, and it exercises the same path a real client uses. A server hung in a way that still satisfies an internal health check will still fail a real ping — which is precisely the case worth detecting.
 
 ## Filesystem layout
 
@@ -50,7 +56,7 @@ That single query returns liveness, player count, maximum players and the MOTD, 
 /var/minecraftai/
 ├── shared/
 │   ├── store/<sha256>.jar        content-addressed mod jars
-│   └── state.db                  modsets, verdicts, conflict graph
+│   └── state.db                  versions, modsets, verdicts, conflict graph
 ├── 26.1/
 │   ├── sets/<digest>/            materialized mod sets (hardlinks)
 │   ├── current -> sets/<digest>  the deployed set
@@ -62,9 +68,14 @@ That single query returns liveness, player count, maximum players and the MOTD, 
 │   └── <run-id>/                 throwaway session, deleted after
 └── web/
     └── site/public/              served by Caddy
+
+/etc/pummelchen/
+├── engine.toml                   no version strings in here
+├── google-service-account.json   owner read-only
+└── tls/                          certificate, obtained externally
 ```
 
-Materialized sets are hardlinks into the store, so keeping the last several validated sets on disk for instant rollback costs almost nothing.
+Materialized sets are hardlinks into the store, so keeping the last several validated sets for instant rollback costs almost nothing.
 
 ## Storage
 
@@ -78,12 +89,13 @@ Test servers are ordinary Minecraft servers with three constraints:
 
 - They may only write beneath `/var/minecraftai/test/`, validated by path before launch.
 - They bind loopback-only scratch ports and run offline-mode.
-- They run under `systemd-run --scope` with resource limits and a raised `oom_score_adj`, so a pathological test is reclaimed before anything a player is connected to.
+- They run under `systemd-run --scope` with resource limits and a raised `oom_score_adj`.
 
-The last point is not about rationing capacity. It is about a mod that leaks or spins never being able to take a live server down with it.
+The last point is not about rationing capacity. It exists so a mod that leaks or spins can never take a live server down with it.
 
 ## Deliberate non-goals
 
-- **No containers per server.** cgroup limits via `systemd-run` give the enforcement that matters without the overhead or the image management.
-- **No client-side testing.** v1 ran headless client soaks with a real Minecraft account. They caught real problems but made every bisection boot enormously expensive. Server-side boot validation is the scope here.
-- **No proxy in front of the Minecraft ports.** Nothing needs one now that servers stay up, and a proxy in the player path is a failure domain with no compensating benefit.
+- **No containers.** cgroup limits via `systemd-run` give the enforcement that matters without image management.
+- **No client-side testing.** v1 ran headless client soaks with a real Minecraft account. They caught real problems but would make every bisection round enormously expensive.
+- **No proxy in front of the Minecraft ports.** Servers stay up, so nothing needs one, and a proxy in the player path is a failure domain with no compensating benefit.
+- **No per-version service.** The thing that made v1 tedious to extend.

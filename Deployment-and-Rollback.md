@@ -20,6 +20,8 @@ Rollback is the same flip in reverse. The previous several validated sets stay o
 | Staging | Redeploys automatically as soon as a set validates |
 | Live | Waits for explicit operator approval |
 
+The live role is a **column in the version table, not a constant**. `pummelchen-engine version promote --version 26.4` moves it: the new version starts requiring approval, the previous one relaxes to staging, and the global download aliases follow. No redeploy and no configuration edit.
+
 The live server additionally **refuses to restart while players are connected** unless the operator overrides. Validation proves a set boots; it does not make it acceptable to drop everyone mid-session.
 
 Every deployment records which digest replaced which, when, and on whose approval.

@@ -6,6 +6,8 @@
 
 **Design**
 - [Architecture](Architecture)
+- [Engine](Engine)
+- [Adding a Version](Adding-a-Version)
 - [Modset Model](Modset-Model)
 
 **Validation**
@@ -14,6 +16,7 @@
 
 **Interfaces**
 - [Sheet Contract](Sheet-Contract)
+- [Edge and TLS](Edge-and-TLS)
 - [Website](Website)
 
 **Operations**

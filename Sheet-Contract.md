@@ -30,9 +30,10 @@ You own intent. The system owns observation. Collapsing both into a single "stat
 - **System columns are protected ranges** in Sheets, so an accidental paste cannot corrupt state.
 - **Rows are matched by URL**, never by name. Renaming a mod in the sheet does not orphan its history.
 - **The system never reorders or deletes your rows.** Mods found on a server but absent from the sheet are appended at the bottom and flagged.
-- **A tab is a Minecraft version.** Adding 26.4 later means adding a tab, not changing code.
+- **A tab is a Minecraft version.** Tabs are discovered by reading the spreadsheet's sheet list and matching against the version table, never by a hard-coded list of names.
+- **The engine creates the tab.** `version add` issues a Sheets `addSheet` request with the header row and protected ranges already applied, so a new Minecraft version arrives with its tab ready rather than waiting on someone to build one.
 - **Access is via a Google service account.** You share the sheet with its generated address — no OAuth flow, no personal credentials on the VPS.
-- **Polling every 10 minutes**, plus a manual trigger. Sheets has no change webhook worth depending on, and a 10-minute reconcile lag is immaterial for a process whose validation step takes hours.
+- **Polling every 10 minutes**, plus `pummelchen-engine sync` for an immediate reconcile. Sheets has no change webhook worth depending on, and a 10-minute reconcile lag is immaterial for a process whose validation step takes hours.
 
 ## The sheet is an input, not the source of truth
 

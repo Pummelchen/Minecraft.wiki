@@ -143,6 +143,10 @@ The XAIOS updater's entry is still here only because that project has no reposit
 
 All three send HSTS, `nosniff`, frame protection and a referrer policy, and none advertise their server software. RoomCAD adds its own CSP.
 
+**The updater is also served over plain HTTP on :80**, at `http://xaios.91.99.176.243.nip.io`, without the redirect every other host gets. Its devices have no real-time clock, so they cannot validate a certificate or complete a TLS handshake — redirecting them to HTTPS redirects them to a wall. This is safe for this endpoint specifically because integrity does not rest on the transport: catalog entries carry a sha256, a signature and a key. Browsers still get HTTPS, because the HTTPS response sets HSTS.
+
+That exception costs one thing: the plain-HTTP site occupies `:80` for the hostname and swallows `/.well-known/acme-challenge/`, so HTTP-01 cannot work for it. The entry therefore sets `disable_http_challenge` and relies on TLS-ALPN-01 — a stated decision rather than a lucky default, which would otherwise fail silently at the first renewal that fell back.
+
 **The updater's port stays open on purpose.** Until the edge existed it served plain HTTP on `:8090` with no TLS, so any device already in the field can only be fetching from that address — and the catalogs carry relative paths, so a device's base URL lives on the device and cannot be read from the server. Binding loopback would break a fleet silently, which is the worst failure mode available: firmware updates that simply stop.
 
 Access logging is now enabled there. Once it shows no external client for a sensible period, one line closes the port. Integrity does not depend on the transport in the meantime: catalog entries carry a sha256, a signature and a key, so a tampered artifact is rejected by the device however it arrived.

@@ -9,7 +9,7 @@ Served by Caddy over HTTPS. Static pages plus a small read-only API on loopback.
 A version selector across the top — 26.1, 26.2, 26.3 — and for the selected version:
 
 - **The mod list**: name, category, and a link to the original mod page.
-- **Server state**: running, sleeping, starting or stopped.
+- **Server state**: running, starting, or down.
 - **Latency**: the visitor's measured round-trip time to the host.
 
 The visual treatment carries over the glass design from the previous site. The stylesheet survives at `Server App/caddy/site/public/assets/site-theme.css` on the `archive/v1` tag, along with the hero imagery, so it can be lifted rather than rebuilt.
@@ -25,11 +25,12 @@ Categories come from the provider's own taxonomy — Modrinth and CurseForge bot
 | State | Shown as |
 |---|---|
 | `running` | Player count and uptime |
-| `sleeping` | "Connect to start — about 90 seconds" |
-| `starting` | Progress hint |
-| `stopped` | Administratively down |
+| `starting` | Restarting after a deployment |
+| `down` | Not answering — crashed, or stopped for maintenance |
 
-The proxy already knows all of this — it holds the ports and sits in the traffic path — so it feeds the API directly rather than the site polling each server.
+Status is read by querying each Minecraft server directly over the Server List Ping protocol on loopback. One query returns liveness, player count, maximum players and the MOTD, and it exercises the same path a real client uses.
+
+This matters more than it looks. A manager reporting its own server's health fails exactly when the thing you want to detect has gone wrong; a server hung in a way that still satisfies an internal health check will still fail an actual ping. The status shown to visitors should come from the same channel a player would use.
 
 ## Latency, measured honestly
 

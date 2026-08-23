@@ -1,36 +1,30 @@
 # Open Decisions
 
-> **Design stage.** These are unresolved. Nothing should be built on an assumed answer to a blocking item.
-
-## Blocking
-
-### Confirm the memory ceiling
-
-Exact RAM, core count and disk on the VPS. Every figure in [Memory Budget](Memory-Budget) is an engineering estimate for a ~300-mod NeoForge server, not a measurement from this host.
-
-If 32 GB is affordable the operating model changes materially: two servers resident, tests during the day, no eviction rule, and less machinery overall. This is worth pricing before committing to single-slot operation, because the upgrade *removes* design complexity rather than adding it.
+> **Design stage.** These are unresolved. Nothing should be built on an assumed answer.
 
 ## Shapes the design
 
-### Do all three versions need to feel "always on"?
-
-If players expect to hop freely between versions, the eviction rule will frustrate them and the memory upgrade stops being optional.
-
-If 26.2 is the real server and the other two are for testing and migration, the single-slot design is comfortable and the limitation is close to invisible.
-
-The answer determines how much the eviction rule actually costs, and it is a question about how the servers are used rather than about the architecture.
-
 ### Does the mod set change often enough to need auto-discovery?
 
-Version resolution is currently **pinned** — resolve once, freeze, update only on explicit request. That keeps validated sets validated and avoids surprise churn.
+Version resolution is currently **pinned** — resolve once, freeze, update only on explicit request. That keeps validated sets validated and avoids surprise churn from upstream releases.
 
-The open half is whether the system should *notice* newer builds and surface them as suggestions without acting. That is cheap to add and easy to ignore; it becomes worthwhile only if you find yourself checking for updates by hand.
+The open half is whether the system should *notice* newer builds and surface them as suggestions without acting on them. That is cheap to add and easy to ignore; it becomes worthwhile only if you find yourself checking for updates by hand.
+
+### How many concurrent test sessions?
+
+Bisection gets faster the more branches can be evaluated at once, so the concurrency cap is a direct trade against how much of the host a validation campaign is allowed to occupy while players are on.
+
+A configured number, defaulting low and raised once real boot behaviour is observed, is the safe starting point. It is a tuning value rather than a structural decision.
+
+### Which version is "live"?
+
+The deploy gate distinguishes staging versions, which redeploy themselves, from the live version, which waits for approval. Which of 26.1, 26.2 and 26.3 holds that role — and whether it moves as versions mature — needs stating.
 
 ## Low stakes
 
 ### Implementation language
 
-Needs to read zip entries, speak HTTP, supervise processes, and hold long-lived TCP for the proxy.
+Needs to read zip entries, speak HTTP, supervise processes and query the Minecraft Server List Ping protocol.
 
 Go is the natural fit: single static binary on Debian, good process and network handling, trivial deployment. The retired system's Swift is workable but buys nothing here, and its DuckDB linkage was a persistent build complication.
 
@@ -48,8 +42,9 @@ Recorded here so they are not relitigated:
 
 | Question | Decision |
 |---|---|
+| Concurrency | All three servers run continuously. Confirmed against how this host has already been run. |
 | Conflict test depth | Boot plus idle soak. RCON smoke tests are a possible later tier; client-side soak is out of scope. |
 | Version resolution | Pin exact files; update only on explicit request. |
 | Deploy authorization | Staging deploys itself; live waits for operator approval. |
-| Concurrency | One resident server, wake on join, stop after 15 idle minutes. |
 | Unit of validation | The modset, not the individual mod. |
+| Server status source | Query each Minecraft server over Server List Ping, not manager self-reporting. |

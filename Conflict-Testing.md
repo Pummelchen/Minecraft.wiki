@@ -2,7 +2,7 @@
 
 > **Design stage.** Nothing here is implemented.
 
-With one memory slot, a boot is the scarcest resource in the system — roughly three minutes, and it cannot run while anyone is playing. Everything below is arranged to make boots rare.
+A boot takes roughly three minutes. Several can run at once, but they are still the slowest step in the pipeline by two orders of magnitude, so everything below is arranged to make boots rare.
 
 ## Three tiers
 
@@ -10,7 +10,7 @@ With one memory slot, a boot is the scarcest resource in the system — roughly 
 |---|---|---|
 | **Known conflicts** | Every pair previously proven incompatible on this Minecraft version | 0 s — graph lookup |
 | **Metadata scan** | Missing required dependencies · duplicate mod IDs · Minecraft or NeoForge range mismatch · explicitly declared incompatible pairs · the same mod present twice at different versions | ~2 s, no JVM |
-| **Boot + idle soak** | Mixin injection collisions · duplicate registry registration · load-order faults · datapack and tag errors · anything that only appears when classes actually load together | ~3 min per attempt, needs the slot |
+| **Boot + idle soak** | Mixin injection collisions · duplicate registry registration · load-order faults · datapack and tag errors · anything that only appears when classes actually load together | ~3 min per attempt |
 
 ## The metadata tier
 
@@ -25,14 +25,14 @@ The scan also catches the deterministic failures that never need a JVM to confir
 - a mod whose declared Minecraft or NeoForge range excludes this server
 - the same mod present twice at different versions
 
-Every one of these caught statically is three minutes of slot time saved.
+Every one of these caught statically is a three-minute boot that never has to happen.
 
 What the metadata tier **cannot** see is the interesting case: two mods that declare nothing about each other and still collide at class-load time. That is what the boot tier is for.
 
 ## The boot tier: session lifecycle
 
-1. **Materialize.** Build a scratch server from a template into `/var/minecraftai/test/<run-id>/` — hardlinked mods, superflat world, view-distance 4, offline mode, a port nobody else uses.
-2. **Launch** under `systemd-run --scope` with `MemoryMax` set and a raised `oom_score_adj`, so a runaway test is killed by the kernel *before* anything else on the host.
+1. **Materialize.** Build a scratch server from a template into `/var/minecraftai/test/<run-id>/` — hardlinked mods, superflat world, view-distance 4, offline mode, a scratch port nobody else uses.
+2. **Launch** under `systemd-run --scope` with resource limits and a raised `oom_score_adj`, so a pathological test is reclaimed by the kernel before anything a player is connected to.
 3. **Wait for readiness.** Watch the log for `Done (…)! For help, type "help"`. No such line inside the timeout is a failure.
 4. **Hold.** Keep the server idle for several minutes. Some conflicts only surface after the first few ticks.
 5. **Stop cleanly** and capture the log.
@@ -56,14 +56,14 @@ The verdict and the log are retained; the scratch directory is not.
 
 > The test runner may only ever write beneath `/var/minecraftai/test/`, validated by path before anything starts.
 
-Three rules, all of which matter more on a 16 GB host than they would on a large one:
+Three rules:
 
 - **Never touch a live world directory.** Every run gets a fresh throwaway world.
 - **Never bind a public port.** Test servers are loopback-only and offline-mode.
-- **The memory cap is enforced by cgroup, not by convention.** An unbounded test JVM is precisely how the live server gets taken out by the OOM killer. `MemoryMax` plus a raised `oom_score_adj` makes the test the first thing the kernel reclaims.
+- **Limits are enforced by cgroup, not by convention.** This is not about rationing capacity; it is about a mod that leaks or spins never being able to take a live server down with it.
 
 ## Scheduling
 
-Tests prefer a quiet window (03:00–07:00) but will take the slot any time it is genuinely free. They are always preemptible: a player waking a server aborts the run and requeues it.
+Tests run on demand, several at a time, capped at a configured number of concurrent sessions. The cap exists so a large bisection campaign cannot spawn sessions without limit, not because capacity is scarce.
 
-This means a large validation campaign is a background activity measured in hours, not a synchronous operation. The pipeline is built around that — proposals queue, and results arrive when they arrive.
+A validation campaign is still a background activity measured in tens of minutes rather than seconds, so the pipeline is built around that: proposals queue, and results arrive when they arrive. See [Bisection](Bisection) for how concurrency shortens fault localization.

@@ -6,7 +6,6 @@
 
 **Design**
 - [Architecture](Architecture)
-- [Memory Budget](Memory-Budget)
 - [Modset Model](Modset-Model)
 
 **Validation**

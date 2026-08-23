@@ -7,9 +7,9 @@
 `/var/minecraftai/26.2/current` points at a materialized set directory. Deploying a validated modset means:
 
 1. Materialize the set — hardlinks from the content store, so it is fast and nearly free.
-2. Stop the server if it is resident.
+2. Stop the server.
 3. Repoint `current` at the new digest.
-4. Start, or leave it sleeping until a player arrives.
+4. Start it again.
 
 Rollback is the same flip in reverse. The previous several validated sets stay on disk; being hardlinks they cost almost nothing, so recovery is seconds rather than a rebuild.
 

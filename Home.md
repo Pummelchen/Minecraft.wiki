@@ -1,8 +1,8 @@
 # MinecraftAI
 
-A mod release and conflict-validation system for three NeoForge Minecraft servers on a single 16 GB VPS.
+A mod release and conflict-validation system for three NeoForge Minecraft servers.
 
-> **Status: design stage.** Nothing described in this wiki is implemented. These pages record the intended architecture and the reasoning behind it, so that the decisions are reviewable before any code is written. Where a decision is still open it is marked as such rather than presented as settled.
+> **Status: design stage.** Nothing described in this wiki is implemented. These pages record the intended architecture and the reasoning behind it, so the decisions are reviewable before any code is written. Where a decision is still open it is marked as such rather than presented as settled.
 
 ## The problem this solves
 
@@ -14,20 +14,19 @@ No mod set reaches a live server until a throwaway session has proven it boots c
 
 ## Three ideas the design rests on
 
-**Memory is one schedulable slot.** Three 300-mod servers need about 30 GB and the host has 16 GB. Rather than pretending otherwise, the design makes the scarcity explicit: servers sleep until a player wants them, and the conflict tester queues for the same slot. See [Memory Budget](Memory-Budget).
-
 **The mod set is the unit, not the mod.** A mod is never validated alone — it is validated as part of a set. The exact file list is hashed into a *modset digest* that behaves like a lockfile, and verdicts, deployments and rollbacks all attach to that digest. See [Modset Model](Modset-Model).
 
-**Localize failures by bisecting the change.** The last validated set is proven good and you typically change six mods, not three hundred. Delta-debugging the change finds the culprit in about five boots. See [Bisection](Bisection).
+**Localize failures by bisecting the change.** The last validated set is proven good and you typically change six mods, not three hundred. Delta-debugging the change finds the culprit in two or three parallel rounds. See [Bisection](Bisection).
+
+**Conflicts are remembered.** Every proven incompatibility becomes a permanent edge in a conflict graph and never costs another boot. Combined with reading mod metadata straight out of the jars, most conflicts eventually get caught before a JVM ever starts. See [Conflict Testing](Conflict-Testing).
 
 ## Pages
 
 | Page | Contents |
 |---|---|
 | [Architecture](Architecture) | Components, operating model, filesystem layout |
-| [Memory Budget](Memory-Budget) | The binding constraint and its arithmetic |
 | [Modset Model](Modset-Model) | Digests, content store, conflict graph, state machine |
-| [Conflict Testing](Conflict-Testing) | The two detection tiers and the session lifecycle |
+| [Conflict Testing](Conflict-Testing) | Detection tiers and session lifecycle |
 | [Bisection](Bisection) | Fault localization and its cost model |
 | [Sheet Contract](Sheet-Contract) | Google Sheets column ownership |
 | [Website](Website) | Pages, API, and honest latency measurement |
@@ -39,7 +38,8 @@ No mod set reaches a live server until a throwaway session has proven it boots c
 
 | Decision | Choice |
 |---|---|
+| Concurrency | All three servers run continuously; test sessions are additional short-lived servers |
 | Conflict test depth | Boot plus idle soak — reach `Done (…)!`, clean logs, hold several minutes |
 | Mod version resolution | Pin exact files; update only on explicit request |
 | Deploy authorization | Staging deploys itself; the live server waits for operator approval |
-| Concurrency | One resident server at a time, wake on join, stop when idle |
+| Unit of validation | The modset, not the individual mod |

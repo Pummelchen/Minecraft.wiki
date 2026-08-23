@@ -65,11 +65,27 @@ Two operational requirements that are easy to miss:
 - **UDP 443 must be open** in the firewall. QUIC runs over UDP on the same port number as the TCP listener. Opening only TCP produces a site that works while silently never using HTTP/3.
 - **The first request is always TCP.** The browser learns about HTTP/3 from the `Alt-Svc` header on that response and upgrades afterwards.
 
-Verify with:
+### Verifying it, and the trap
+
+Confirmed working by [http3check.net](https://http3check.net/) for all three hostnames: a QUIC connection established on every attempt, ~89 ms handshake.
+
+**Do not verify HTTP/3 from a machine using this VPS as a Tailscale exit node.** Its traffic leaves with the server's own public address, so a QUIC request to any hostname here hairpins back into the same host and the reply path breaks. The packets arrive — visible on `tailscale0` addressed to the public IP — but nothing answers, and `curl --http3-only` reports a failure that looks exactly like a firewall block or a broken listener.
+
+TCP survives that hairpin, so HTTP/2 keeps working and only HTTP/3 appears broken. That combination is very easy to misread as a server fault; it cost an hour here.
+
+Trustworthy checks, in order of preference:
+
+- An external checker, which connects from its own network.
+- A device on a connection that does not exit through this host — a phone on cellular with Tailscale off.
+- On the box itself, which proves Caddy's QUIC stack but not the internet path:
 
 ```sh
-curl -sS --http3 -o /dev/null -w '%{http_version}\n' https://minecraft.91.99.176.243.nip.io
+curl -sS --http3-only -o /dev/null -w '%{http_version}\n' https://minecraft.91.99.176.243.nip.io
 ```
+
+### TLS
+
+All three serve TLS 1.3 with a complete four-certificate chain and verify against the system trust store with no extra flags — no missing intermediate, which is the usual way a site works in `curl` and fails elsewhere.
 
 ## Adding a project
 

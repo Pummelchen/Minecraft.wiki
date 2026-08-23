@@ -53,14 +53,16 @@ Deliberately small. Every dependency is a thing that can break a Debian build.
 | CLI parsing | `swift-argument-parser` | Apple, stable |
 | HTTP server | `Hummingbird` | NIO-based, far lighter than Vapor for a loopback API |
 | HTTP client | `async-http-client` | Modrinth, CurseForge, Sheets, NeoForge Maven |
-| Database | `GRDB.swift` | Mature SQLite layer with real migrations |
+| Database | `GRDB.swift` | SQLite in WAL mode, real migrations. See [State Database](State-Database). |
 | Zip entry reading | `ZIPFoundation` | Pure Swift; reads one entry from a jar without extracting |
 | TOML parsing | `TOMLDecoder` | For `META-INF/neoforge.mods.toml` |
 | JWT RS256 | `JWTKit` | Google service-account assertions |
 | Hashing | `swift-crypto` | SHA-256 for the content store |
 | Server List Ping | hand-rolled on NIO | ~100 lines of varint framing; no dependency justified |
 
-**Not DuckDB.** v1 embedded it through a C shim and paid for it in build fragility on every machine. The data here is small and write-frequent, which is the workload DuckDB is worst at. SQLite via GRDB is the right tool and removes a native linkage from the build.
+**Not DuckDB.** v1 embedded it through a C shim and paid for it in build fragility on every machine. The data here is small and write-frequent, which is the workload DuckDB is worst at. SQLite in WAL mode is the right tool, and it removes a native linkage from the build — SQLite ships with the system.
+
+WAL is what makes a single process serving both the website and the reconciliation loop workable: readers never block the writer. See [State Database](State-Database).
 
 Build with `--static-swift-stdlib` so deployment is a single binary with no Swift runtime to install alongside it.
 
@@ -70,7 +72,7 @@ Swift 6 strict concurrency is on. The v1 code leaned on `@unchecked Sendable` to
 
 The natural decomposition is actors around the mutable state:
 
-- an actor owning the state database connection
+- an actor owning the write path to the state database — WAL permits exactly one writer, so this is enforced by the storage layer as well as by convention
 - an actor owning the test-session pool and its concurrency cap
 - an actor per supervised Minecraft server
 - the HTTP API as stateless handlers reading through those actors

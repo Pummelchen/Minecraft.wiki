@@ -30,6 +30,7 @@ No mod set reaches a live server until a throwaway session has proven it boots c
 | [Engine](Engine) | The Swift process, dependencies, command surface, API |
 | [Adding a Version](Adding-a-Version) | How a new Minecraft version arrives |
 | [Modset Model](Modset-Model) | Digests, content store, conflict graph, state machine |
+| [State Database](State-Database) | SQLite in WAL mode: configuration, contents, backup |
 | [Conflict Testing](Conflict-Testing) | Detection tiers and session lifecycle |
 | [Bisection](Bisection) | Fault localization and its cost model |
 | [Sheet Contract](Sheet-Contract) | Google Sheets column ownership |
@@ -52,7 +53,7 @@ No mod set reaches a live server until a throwaway session has proven it boots c
 | Deploy authorization | Staging deploys itself; the live version waits for approval |
 | Live role | A column in the version table, moved by `version promote` |
 | Unit of validation | The modset, not the individual mod |
-| State store | SQLite via GRDB — not DuckDB |
+| State store | Local SQLite in WAL mode via GRDB — not DuckDB |
 
 ## Blocking
 

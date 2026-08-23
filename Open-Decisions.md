@@ -64,5 +64,5 @@ Recorded here so they are not relitigated:
 | Live role | A column in the version table, moved by `version promote` |
 | Unit of validation | The modset, not the individual mod |
 | Server status source | Server List Ping against each server, not engine self-reporting |
-| State store | SQLite via GRDB. DuckDB is a poor fit for small write-frequent state and a native-linkage burden. |
+| State store | Local SQLite in WAL mode via GRDB. WAL lets website reads run without blocking the reconciliation loop. DuckDB is a poor fit for small write-frequent state and a native-linkage burden. |
 | Version handling | Data in a table. No version string in source, config, units, routes or the site. |

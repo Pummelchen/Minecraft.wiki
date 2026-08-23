@@ -8,7 +8,7 @@ One Swift engine process handles all three Minecraft servers and the website. Ca
 
 ```
               :8877                 127.0.0.1:8787
-   browser ──▶ Caddy ──────────────▶ mod engine ──┬──▶ state DB (SQLite)
+   browser ──▶ Caddy ──────────────▶ mod engine ──┬──▶ state DB (SQLite, WAL)
                                                   ├──▶ mod store (sha256)
                                                   ├──▶ Google Sheets
                                                   └──▶ test sessions
@@ -33,7 +33,7 @@ Ports are allocated from a configured range when a version is added, not assigne
 | **Mod engine** | One Swift 6.3.3 process: reconciliation for every version, the website API, conflict-test scheduling, Minecraft supervision. See [Engine](Engine). |
 | **Minecraft servers** | One systemd-managed JVM per version, unit generated from a template. |
 | **Mod store** | Content-addressed jar storage. Server and test mod directories are hardlinks into it. |
-| **State database** | SQLite: versions, modsets, verdicts, conflict graph, deployment history. |
+| **State database** | Local SQLite in WAL mode: versions, modsets, verdicts, conflict graph, deployment history. See [State Database](State-Database). |
 | **Caddy** | HTTPS on 8877 with HTTP/3, static site, one reverse-proxy route to the engine. See [Edge and TLS](Edge-and-TLS). |
 
 ### Why one engine rather than three
@@ -56,7 +56,9 @@ One query returns liveness, player count, maximum players and the MOTD, and it e
 /var/minecraftai/
 ├── shared/
 │   ├── store/<sha256>.jar        content-addressed mod jars
-│   └── state.db                  versions, modsets, verdicts, conflict graph
+│   ├── state.db                  SQLite (WAL) — versions, modsets, verdicts, conflicts
+│   ├── state.db-wal              part of the database; never copy state.db alone
+│   └── backups/                  VACUUM INTO snapshots
 ├── 26.1/
 │   ├── sets/<digest>/            materialized mod sets (hardlinks)
 │   ├── current -> sets/<digest>  the deployed set

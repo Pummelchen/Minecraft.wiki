@@ -139,7 +139,7 @@ The XAIOS updater's entry is still here only because that project has no reposit
 |---|---|---|---|
 | MinecraftAI | `127.0.0.1:8801` | no | Placeholder until the engine exists |
 | RoomCAD | `127.0.0.1:8081` | no | Also answers on `:8443` through the master, for links shared before |
-| XAIOS updater | `:8090` | **yes, deliberately** | See below |
+| XAIOS updater | `127.0.0.1:8090` | no | Also served over plain HTTP; see below |
 
 All three send HSTS, `nosniff`, frame protection and a referrer policy, and none advertise their server software. RoomCAD adds its own CSP.
 
@@ -147,9 +147,9 @@ All three send HSTS, `nosniff`, frame protection and a referrer policy, and none
 
 That exception costs one thing: the plain-HTTP site occupies `:80` for the hostname and swallows `/.well-known/acme-challenge/`, so HTTP-01 cannot work for it. The entry therefore sets `disable_http_challenge` and relies on TLS-ALPN-01 — a stated decision rather than a lucky default, which would otherwise fail silently at the first renewal that fell back.
 
-**The updater's port stays open on purpose.** Until the edge existed it served plain HTTP on `:8090` with no TLS, so any device already in the field can only be fetching from that address — and the catalogs carry relative paths, so a device's base URL lives on the device and cannot be read from the server. Binding loopback would break a fleet silently, which is the worst failure mode available: firmware updates that simply stop.
+**Nothing on this host is reachable by bare IP.** Every project is addressed by its nip.io hostname and only that. `http://91.99.176.243/` redirects to an address with no certificate — a deliberate dead end rather than a default project — and no port answers a bare-IP request.
 
-Access logging is now enabled there. Once it shows no external client for a sensible period, one line closes the port. Integrity does not depend on the transport in the meantime: catalog entries carry a sha256, a signature and a key, so a tampered artifact is rejected by the device however it arrived.
+The updater's `:8090` was the last exception and is now bound to loopback. It stayed open while it was unknown whether any device in the field still fetched from `http://91.99.176.243:8090/`: the catalogs carry relative paths, so a device's base URL lives on the device and cannot be read from the server, and binding loopback blind risked stopping firmware updates for a fleet that could not be inventoried. Access logging settled it — the only traffic that ever reached the port directly was an internet scanner.
 
 **RoomCAD's session cookies survive the extra hop.** Its app marks the session cookie `Secure` based on `X-Forwarded-Proto`, and its Caddy now forwards the master's value explicitly. It also falls back to rejecting loopback hostnames, so the flag holds even if a future proxy change swallowed the header.
 

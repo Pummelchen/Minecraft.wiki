@@ -44,7 +44,7 @@ No mod set reaches a live server until a throwaway session has proven it boots c
 | [Edge and TLS](Edge-and-TLS) | The master Caddy edge, HTTP/3, and certificates. **Built.** |
 | [Website](Website) | Pages, API, honest latency measurement |
 | [Deployment and Rollback](Deployment-and-Rollback) | The live gate and recovery |
-| [Build Order](Build-Order) | What to build first, and what never to build |
+| [Build Order](Build-Order) | Why the phases run in this order, and what never to build. The checklist itself is [`PLAN.md`](https://github.com/Pummelchen/MinecraftAI/blob/main/PLAN.md) |
 | [Open Decisions](Open-Decisions) | What is still undecided |
 | [v1 Archive](v1-Archive) | The retired implementation and what to keep from it |
 

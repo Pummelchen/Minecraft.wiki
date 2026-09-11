@@ -4,29 +4,25 @@
 
 What to build, in what order, and what to leave out. The ordering matters more than it looks: each phase is useful on its own, and each one makes the next cheaper.
 
-## The spine first
+## The phases
 
-**1 — Version table, content store, resolution.** The version table, the SQLite schema, the content-addressed store, and resolving a sheet row to a pinned file with a hash. No testing, no deployment.
+**The canonical phase list, with deliverables and exit criteria, is [`PLAN.md`](https://github.com/Pummelchen/MinecraftAI/blob/main/PLAN.md) in the repository.** It lives with the code so a phase is marked done in the same commit that finishes it. This page keeps the reasoning; that file holds the checklist.
 
-Useful immediately: it answers "does this mod have a 26.3 build?" for 300 mods without anyone opening a browser tab. That question alone is most of the manual work today.
+In short:
 
-**2 — Static analysis and the modset digest.** Read `neoforge.mods.toml` out of each jar; catch missing dependencies, duplicate mod IDs, wrong ranges, declared incompatibilities. Assemble and hash a modset.
+| Phase | Builds | Status |
+|---|---|---|
+| 0 | Master edge | Live |
+| 1 | Version table, content store, resolution | — |
+| 2 | Static analysis, modset digest, sheet write-back | — |
+| 3 | Plan and apply, deploy, rollback, version provisioning | — |
+| 4 | Boot validation, including the canary | — |
+| 5 | Conflict graph and bisection | — |
+| 6 | Website | — |
+| 7 | Client packs | — |
+| 8 | Feedback loops | — |
 
-Now the system can say "this set cannot work, and here is which line of which mod says so" before any JVM starts.
-
-**3 — Plan and apply, without validation.** Compute a diff between deployed and desired, classify each change, refuse destructive removals. Deploy by materialising a set and flipping a symlink; roll back by flipping it back.
-
-At this point it is already a usable mod manager. Everything after this is about trust.
-
-**4 — Boot validation.** The throwaway session, the readiness detection, the failure classification. Verdicts attach to digests.
-
-**5 — The conflict graph and bisection.** Record proven incompatibilities; bisect the delta against the last known-good set. This is where the system starts getting cheaper to run over time instead of more expensive.
-
-**6 — The website.** Version selector, deployed mod lists, server status, latency. Read-only, reading the same database everything else writes.
-
-**7 — Client packs.** Generate an `.mrpack` per version from the deployed modset, filtered by declared side.
-
-**8 — Feedback loops.** Crash-report attribution, player reports carrying the digest, canary runs.
+The canary moved from the feedback loops into boot validation. A validator should be checked from its first run, not after months of being trusted.
 
 ## Why this order
 

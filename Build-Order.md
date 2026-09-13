@@ -6,7 +6,7 @@ What to build, in what order, and what to leave out. The ordering matters more t
 
 ## The phases
 
-**The canonical phase list, with deliverables and exit criteria, is [`PLAN.md`](https://github.com/Pummelchen/MinecraftAI/blob/main/PLAN.md) in the repository.** It lives with the code so a phase is marked done in the same commit that finishes it. This page keeps the reasoning; that file holds the checklist.
+**The canonical phase list, with deliverables and exit criteria, is [`PLAN.md`](https://github.com/Pummelchen/Minecraft/blob/main/PLAN.md) in the repository.** It lives with the code so a phase is marked done in the same commit that finishes it. This page keeps the reasoning; that file holds the checklist.
 
 In short:
 

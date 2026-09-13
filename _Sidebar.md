@@ -1,4 +1,4 @@
-### MinecraftAI
+### Minecraft
 
 *Design stage — not implemented*
 

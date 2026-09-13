@@ -1,6 +1,6 @@
 # Edge and TLS
 
-> **Live.** Unlike the rest of this wiki, this is deployed and serving: [`caddy/`](https://github.com/Pummelchen/MinecraftAI/tree/main/caddy) in the repository, running from `/var/caddy` on the VPS.
+> **Live.** Unlike the rest of this wiki, this is deployed and serving: [`caddy/`](https://github.com/Pummelchen/Minecraft/tree/main/caddy) in the repository, running from `/var/caddy` on the VPS.
 
 A **master Caddy** owns ports 80 and 443 for the whole host, terminates TLS and HTTP/3, and routes by Host header to each project's **own** web server. It holds no project's web configuration.
 
@@ -27,7 +27,7 @@ The edge holds no project's web configuration. Roots, headers, cache policy, API
 
 That boundary is not tidiness. This host previously ran one shared `/etc/caddy/Caddyfile` holding several projects' real configurations, and each project's deploy overwrote the others' — plus a certificate symlinked into a third project's tree that dangled when that tree was restructured. RoomCAD's own config documents the episode. A routing entry is not something a deploy rewrites, so that failure cannot recur.
 
-Each project keeps its own Caddy: own binary or the system one, own unix user, own storage, own admin socket, own systemd unit. MinecraftAI follows the same convention — see [`site/`](https://github.com/Pummelchen/MinecraftAI/tree/main/site).
+Each project keeps its own Caddy: own binary or the system one, own unix user, own storage, own admin socket, own systemd unit. Minecraft follows the same convention — see [`site/`](https://github.com/Pummelchen/Minecraft/tree/main/site).
 
 ## Layout
 
@@ -137,7 +137,7 @@ The XAIOS updater's entry is still here only because that project has no reposit
 
 | | Server | Reachable directly? | Notes |
 |---|---|---|---|
-| MinecraftAI | `127.0.0.1:8801` | no | Placeholder until the engine exists |
+| Minecraft | `127.0.0.1:8801` | no | Placeholder until the engine exists |
 | RoomCAD | `127.0.0.1:8081` | no | Also answers on `:8443` through the master, for links shared before |
 | XAIOS updater | `127.0.0.1:8090` | no | Also served over plain HTTP; see below |
 

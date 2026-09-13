@@ -31,7 +31,7 @@ What the metadata tier **cannot** see is the interesting case: two mods that dec
 
 ## The boot tier: session lifecycle
 
-1. **Materialize.** Build a scratch server from a template into `/var/minecraftai/test/<run-id>/` — hardlinked mods, superflat world, view-distance 4, offline mode, a scratch port nobody else uses.
+1. **Materialize.** Build a scratch server from a template into `/var/minecraft/test/<run-id>/` — hardlinked mods, superflat world, view-distance 4, offline mode, a scratch port nobody else uses.
 2. **Launch** under `systemd-run --scope` with resource limits and a raised `oom_score_adj`, so a pathological test is reclaimed by the kernel before anything a player is connected to.
 3. **Wait for readiness.** Watch the log for `Done (…)! For help, type "help"`. No such line inside the timeout is a failure.
 4. **Hold.** Keep the server idle for several minutes. Some conflicts only surface after the first few ticks.
@@ -54,7 +54,7 @@ The verdict and the log are retained; the scratch directory is not.
 
 ## Safety boundary
 
-> The test runner may only ever write beneath `/var/minecraftai/test/`, validated by path before anything starts.
+> The test runner may only ever write beneath `/var/minecraft/test/`, validated by path before anything starts.
 
 Three rules:
 

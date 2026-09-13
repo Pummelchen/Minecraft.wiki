@@ -5,7 +5,7 @@
 A **master Caddy** owns ports 80 and 443 for the whole host, terminates TLS and HTTP/3, and routes by Host header to each project's **own** web server. It holds no project's web configuration.
 
 ```
-                        minecraft.*.nip.io ──▶ 127.0.0.1:8801  minecraftai-caddy
+                        minecraft.*.nip.io ──▶ 127.0.0.1:8801  minecraft-caddy
 :80 :443  master Caddy ─┬ roomcad.*.nip.io ──▶ 127.0.0.1:8443  roomcad-caddy (https)
  TLS + h3               ├─── xaios.*.nip.io ──▶ 127.0.0.1:8090  xaios-caddy
                         └─ <next>.*.nip.io  ──▶ 127.0.0.1:88xx  <next>'s own server
@@ -100,7 +100,7 @@ A reload with an invalid config **fails and keeps the running config**, so a bad
 
 ## Does a project need its own Caddy?
 
-Usually not. A fragment can serve static files and proxy an app directly, which is what `minecraftai.caddy` does — the mod site is static files plus one API route, and a second Caddy would add a process and a hop for nothing.
+Usually not. A fragment can serve static files and proxy an app directly, which is what `minecraft.caddy` does — the mod site is static files plus one API route, and a second Caddy would add a process and a hop for nothing.
 
 A dedicated instance earns its place when a project needs its own cache and header policy, independent reloads, a pinned Caddy version, or runs in a container. Decide per project rather than as a rule.
 

@@ -4,7 +4,7 @@
 
 ## Deployment is a symlink flip
 
-`/var/minecraftai/26.2/current` points at a materialized set directory. Deploying a validated modset means:
+`/var/minecraft/26.2/current` points at a materialized set directory. Deploying a validated modset means:
 
 1. Materialize the set — hardlinks from the content store, so it is fast and nearly free.
 2. Stop the server.

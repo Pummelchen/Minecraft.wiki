@@ -42,7 +42,7 @@ Read them as a record of hard-won constraints, not as a specification the new co
 Identified during the review that preceded retirement, and recorded so the redesign does not reintroduce them:
 
 - **Contract contradicted implementation.** `CLIENT_IDENTITY.md` declared "no unauthenticated client write APIs" as a non-goal, but `POST /api/v1/control/events` and `POST /api/v1/control/acks` validated only the payload and client ID, with no bearer check — while every `/api/v1/clients/*` handler did enforce one.
-- **Stale paths in documentation.** Docs referred to `/opt/pummelchen-swift/runtime`; the shipped systemd units used `/var/minecraftai/<version>/runtime`.
+- **Stale paths in documentation.** Docs referred to `/opt/pummelchen-swift/runtime`; the shipped systemd units used `/var/minecraft/<version>/runtime`.
 - **A migration entrypoint that did not resolve.** `Server App/Database/duckdb/schema.sql` referenced `database/duckdb/migrations/…`, a path that did not exist from the repository root.
 - **A 2,717-line file** held the router and all 24 API handlers.
 - **No CI.** The test suite existed and passed, but nothing ran it automatically.

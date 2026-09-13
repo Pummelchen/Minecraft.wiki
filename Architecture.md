@@ -53,7 +53,7 @@ One query returns liveness, player count, maximum players and the MOTD, and it e
 ## Filesystem layout
 
 ```
-/var/minecraftai/
+/var/minecraft/
 ├── shared/
 │   ├── store/<sha256>.jar        content-addressed mod jars
 │   ├── state.db                  SQLite (WAL) — versions, modsets, verdicts, conflicts
@@ -89,7 +89,7 @@ Store blobs with no referencing modset are prunable, but pruning must keep anyth
 
 Test servers are ordinary Minecraft servers with three constraints:
 
-- They may only write beneath `/var/minecraftai/test/`, validated by path before launch.
+- They may only write beneath `/var/minecraft/test/`, validated by path before launch.
 - They bind loopback-only scratch ports and run offline-mode.
 - They run under `systemd-run --scope` with resource limits and a raised `oom_score_adj`.
 

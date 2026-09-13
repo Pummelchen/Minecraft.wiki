@@ -49,7 +49,7 @@ This also survives mod updates cleanly. The new version regenerates its own defa
 
 ## The content-addressed store
 
-Jars live once at `/var/minecraftai/shared/store/<sha256>.jar`. Every server `mods/` directory and every test scratch directory is built from **hardlinks** into that store.
+Jars live once at `/var/minecraft/shared/store/<sha256>.jar`. Every server `mods/` directory and every test scratch directory is built from **hardlinks** into that store.
 
 - Deduplicates mods that are byte-identical across Minecraft versions.
 - A test directory materializes instantly and costs no disk.

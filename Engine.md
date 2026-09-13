@@ -85,10 +85,10 @@ One file, `/etc/pummelchen/engine.toml`, holding only what cannot be derived:
 
 ```toml
 api_listen        = "127.0.0.1:8787"
-state_db          = "/var/minecraftai/shared/state.db"
-store_dir         = "/var/minecraftai/shared/store"
-versions_root     = "/var/minecraftai"
-site_root         = "/var/minecraftai/web/site/public"
+state_db          = "/var/minecraft/shared/state.db"
+store_dir         = "/var/minecraft/shared/store"
+versions_root     = "/var/minecraft"
+site_root         = "/var/minecraft/web/site/public"
 max_test_sessions = 2
 minecraft_port_range = [25565, 25599]
 

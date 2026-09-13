@@ -40,7 +40,7 @@ pummelchen-engine version add --version 26.4 --reference 26.3
 
 1. **Allocate.** Insert the row, take the next free port from the configured range.
 2. **Discover NeoForge.** Query `maven.neoforged.net` metadata for the newest build targeting 26.4. If NeoForge has not shipped for this Minecraft version yet, stop here and say so plainly — this is the normal case in the days after a Mojang release, not an error.
-3. **Provision.** Create `/var/minecraftai/26.4/`, install the server jar and NeoForge, write `eula.txt` and a `server.properties` derived from the template.
+3. **Provision.** Create `/var/minecraft/26.4/`, install the server jar and NeoForge, write `eula.txt` and a `server.properties` derived from the template.
 4. **Generate the systemd unit** from a template, `daemon-reload`, enable it.
 5. **Create the sheet tab** via the Sheets API, with the header row and the protected ranges already applied.
 6. **Carry forward.** Seed the mod list from the reference version — every mod it runs, marked as a candidate rather than an install.

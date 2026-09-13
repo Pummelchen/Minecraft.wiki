@@ -27,7 +27,7 @@ Neither should be accepted silently. The system keeps the pinned file, refuses t
 
 ### 3. Archival, which the content store already provides
 
-Once a jar is in `/var/minecraftai/shared/store/<sha256>.jar`, it is yours. That matters more often than the security case:
+Once a jar is in `/var/minecraft/shared/store/<sha256>.jar`, it is yours. That matters more often than the security case:
 
 - Mods get deleted from Modrinth and CurseForge by their authors.
 - Old versions get pruned when a new Minecraft release lands.

@@ -2,7 +2,7 @@
 
 > **Design stage.** Nothing here is implemented.
 
-One local SQLite database in **WAL mode**, at `/var/minecraftai/shared/state.db`. Accessed through GRDB from the engine process. Nothing else on the host touches it.
+One local SQLite database in **WAL mode**, at `/var/minecraft/shared/state.db`. Accessed through GRDB from the engine process. Nothing else on the host touches it.
 
 ## Why WAL matters here
 
@@ -38,7 +38,7 @@ WAL mode creates `state.db-wal` and `state.db-shm` beside the main file. Both ar
 **Copying `state.db` alone produces a corrupt or stale snapshot.** For a consistent backup:
 
 ```sql
-VACUUM INTO '/var/minecraftai/shared/backups/state-20260823.db';
+VACUUM INTO '/var/minecraft/shared/backups/state-20260823.db';
 ```
 
 This yields a single consistent file while the engine keeps running, with no locking of the live database. It replaces the file-copy approach, which is the standard way people silently lose data in WAL mode.

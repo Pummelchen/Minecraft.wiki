@@ -45,7 +45,8 @@ No mod set reaches a live server until a throwaway session has proven it boots c
 | [Website](Website) | Pages, API, honest latency measurement |
 | [Deployment and Rollback](Deployment-and-Rollback) | The live gate and recovery |
 | [Build Order](Build-Order) | Why the phases run in this order, and what never to build. The checklist itself is [`PLAN.md`](https://github.com/Pummelchen/Minecraft/blob/main/PLAN.md) |
-| [Open Decisions](Open-Decisions) | What is still undecided |
+| [Project Tracker](Project-Tracker) | The one table of open work |
+| [Decision Record](Decision-Record) | Settled decisions, so they are not relitigated |
 | [v1 Archive](v1-Archive) | The retired implementation and what to keep from it |
 
 ## Settled

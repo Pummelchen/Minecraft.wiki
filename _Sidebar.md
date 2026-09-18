@@ -28,7 +28,10 @@
 **Operations**
 - [Deployment and Rollback](Deployment-and-Rollback)
 
+**Project**
+- [Project Tracker](Project-Tracker)
+
 **Reference**
 - [Build Order](Build-Order)
-- [Open Decisions](Open-Decisions)
+- [Decision record](Decision-Record)
 - [v1 Archive](v1-Archive)
